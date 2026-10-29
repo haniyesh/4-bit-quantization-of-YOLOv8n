@@ -1,0 +1,72 @@
+# Phase 1 configuration. All paths are relative to the project root (the parent of "configs/").
+
+experiment:
+  random_seed: 0                      # Overridden per run when training seeds 0/1/2
+
+paths:
+  dataset_file: data/raw_data/octmnist_224.npz
+  dataset_statistics_file: artifacts/dataset_statistics.json
+  checkpoint_directory: artifacts/checkpoints
+  results_directory: artifacts/results
+
+dataset:
+  class_names: [CNV, DME, DRUSEN, NORMAL]   # Label index = position in this list
+  image_height: 224
+  image_width: 224
+  expected_split_sizes:
+    train: 97477
+    val: 10832
+    test: 1000
+  expected_test_samples_per_class: 250
+  # Values quoted in the protocol; the computed statistics are compared against them
+  reference_pixel_mean: 0.1896  # 224px train split, 2026-10-16
+  reference_pixel_std: 0.2148   # 28px v2 values were 0.1889/0.1961
+  reference_tolerance: 0.001
+  statistics_chunk_size: 2000         # Images per chunk when computing statistics (limits RAM use)
+
+augmentation:                          # Applied to the training split only
+  horizontal_flip_probability: 0.5
+  rotation_degrees: 8.0
+  brightness_jitter: 0.1
+  contrast_jitter: 0.1
+
+loader:
+  batch_size: 64
+  number_of_workers: 2
+  pin_memory: false
+  smoke_test_batches: 100             # Batches inspected by the data_loader smoke test
+
+models:
+  input_channels: 1                   # OCT B-scans are grayscale
+  smoke_test_batch_size: 2            # Must be >= 2 (BatchNorm in training mode needs more than one sample)
+  # Whether each architecture starts from ImageNet weights (true) or random initialization (false).
+  # Students are from scratch (per protocol); the teacher choices are scientific decisions, see notes.
+  pretrained:
+    resnet18: false
+    mobilenet_v3_small: false
+    efficientnet_b0: false
+    resnet50: false
+    vit_b_16: true
+
+training:
+  device: auto
+  epochs: 30
+  learning_rate_by_architecture:
+    resnet18: 0.01
+    resnet50: 0.01
+    vit_b_16: 0.001
+  momentum: 0.9
+  weight_decay: 0.0001
+  sanity_check_steps: 25
+  sanity_check_required_loss_ratio: 0.5
+  log_every_n_batches: 100
+  selection_metric: accuracy
+
+evaluation:
+  ece_bin_count: 15
+
+
+quantization:
+  weight_bit_width: 4                       # 4 -> levels -8..7 ; change to 8 for the INT8 fallback
+  straight_through_leak_coefficient: 0.0    # mu in the backward rule; protocol: 0.0 default, 0.05 fallback
+  scale_epsilon: 1.0e-8                     # Floor for scales (avoids division by zero); keep the "." and the "-" so YAML reads a float

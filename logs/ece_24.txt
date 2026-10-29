@@ -1,0 +1,34 @@
+loading annotations into memory...
+Done (t=0.30s)
+creating index...
+index created!
+Loading and preparing results...
+DONE (t=2.47s)
+creating index...
+index created!
+Running per image evaluation...
+Evaluate annotation type *bbox*
+DONE (t=14.15s).
+[ece] eval class used: pycocotools.cocoeval.COCOeval (custom params)
+[ece] yolov8s-w4a32-pilot: 1224980 detections, 27719 TP at IoU>=0.5 (recall 0.763 of 36335 GT) — sanity: expect >= COCOeval AR@0.5
+
+[ece] reliability table (yolov8s-w4a32-pilot, conf>=0.25, 15 bins)
+ bin            range        n  avg_conf     acc     gap
+   1 (0.000,0.067]        0
+   2 (0.067,0.133]        0
+   3 (0.133,0.200]        0
+   4 (0.200,0.267]     1304    0.2585  0.2301  0.0285
+   5 (0.267,0.333]     4379    0.2988  0.2807  0.0182
+   6 (0.333,0.400]     3417    0.3659  0.3216  0.0443
+   7 (0.400,0.467]     2833    0.4331  0.3682  0.0650
+   8 (0.467,0.533]     2460    0.4997  0.4203  0.0794
+   9 (0.533,0.600]     2418    0.5663  0.4715  0.0948
+  10 (0.600,0.667]     2340    0.6329  0.5128  0.1201
+  11 (0.667,0.733]     2469    0.6999  0.5614  0.1385
+  12 (0.733,0.800]     2652    0.7669  0.5905  0.1764
+  13 (0.800,0.867]     2703    0.8336  0.6167  0.2169
+  14 (0.867,0.933]     2417    0.8961  0.6425  0.2536
+  15 (0.933,1.000]      230    0.9426  0.3913  0.5513
+
+LEDGER-ROW-ECE {"label": "yolov8s-w4a32-pilot", "pred_file": "runs/detect/val-24/predictions.json", "iou_threshold": 0.5, "conf_threshold": 0.25, "bins": 15, "n_detections_all": 1224980, "n_detections_at_conf": 29622, "n_tp_all": 27719, "n_tp_at_conf": 13307, "recall_at_iou_all": 0.7629, "precision_at_conf": 0.4492, "detection_ece_all": 0.004465, "detection_ece_at_conf": 0.111188}
+[ece] SVG written -> figs/reliability_yolov8s_w4a32_pilot.svg

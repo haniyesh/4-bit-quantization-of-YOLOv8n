@@ -1,0 +1,413 @@
+[qat] CONFIG engine=v17 name=v17_n_H2_s0 seed=0 ste=correct mu_learnable=off vlm=clip head_kd=binary/mean gate=normalized learnable_weights=shared lw_clamp=3.0 head_kd_weight=1.0 vlm_kd_weight=1.0
+Ultralytics 8.4.183 🚀 Python-3.12.11 torch-2.14.1+cu130 CUDA:0 (NVIDIA GeForce RTX 4050 Laptop GPU, 5773MiB)
+[34m[1mengine/trainer: [0magnostic_nms=False, amp=True, angle=1.0, augment=False, auto_augment=randaugment, batch=8, bgr=0.0, box=7.5, cache=False, cfg=None, channels_last=None, classes=None, close_mosaic=10, cls=0.5, cls_pw=0.0, cls_remap=True, compile=False, conf=None, copy_paste=0.0, copy_paste_mode=flip, cos_lr=False, cutmix=0.0, data=coco_train20k.yaml, degrees=0.0, deterministic=True, device=0, dfl=1.5, dgrad=0.5, dis=6.0, distill_model=None, dlam=1.0, dlog=1.0, dnn=False, dropout=0.0, dynamic=False, embed=None, epochs=50, erasing=0.4, exist_ok=False, fliplr=0.5, flipud=0.0, format=torchscript, fraction=1.0, freeze=None, hsv_h=0.015, hsv_s=0.7, hsv_v=0.4, imgsz=640, iou=0.7, kobj=1.0, line_width=None, lr0=0.01, lrf=0.01, mask_ratio=4, max_det=300, mixup=0.0, mode=train, model=runs/detect/runs/qat/v17_n_H2_s0/weights/last.pt, momentum=0.937, mosaic=1.0, multi_scale=0.0, name=v17_n_H2_s0, nbs=64, nms=None, opset=None, optimize=False, optimizer=MuSGD, overlap_mask=True, patience=50, perspective=0.0, plots=False, pose=12.0, pretrained=True, profile=False, project=runs/qat, quantize=None, rect=False, resume=runs/detect/runs/qat/v17_n_H2_s0/weights/last.pt, retina_masks=False, rle=1.0, save=True, save_conf=False, save_crop=False, save_dir=/home/haniye/master_thesis/runs/detect/runs/qat/v17_n_H2_s0, save_frames=False, save_json=False, save_period=-1, save_txt=False, scale=0.5, seed=0, shear=0.0, show=False, show_boxes=True, show_conf=True, show_labels=True, simplify=True, single_cls=False, source=None, split=val, stream_buffer=False, task=detect, time=None, tracker=tracktrack.yaml, translate=0.1, val=True, verbose=False, vid_stride=1, visualize=False, warmup_bias_lr=0.0, warmup_epochs=3.0, warmup_momentum=0.8, weight_decay=0.0005, workers=2, workspace=None
+
+                   from  n    params  module                                       arguments                     
+  0                  -1  1       464  ultralytics.nn.modules.conv.Conv             [3, 16, 3, 2]                 
+  1                  -1  1      4672  ultralytics.nn.modules.conv.Conv             [16, 32, 3, 2]                
+  2                  -1  1      7360  ultralytics.nn.modules.block.C2f             [32, 32, 1, True]             
+  3                  -1  1     18560  ultralytics.nn.modules.conv.Conv             [32, 64, 3, 2]                
+  4                  -1  2     49664  ultralytics.nn.modules.block.C2f             [64, 64, 2, True]             
+  5                  -1  1     73984  ultralytics.nn.modules.conv.Conv             [64, 128, 3, 2]               
+  6                  -1  2    197632  ultralytics.nn.modules.block.C2f             [128, 128, 2, True]           
+  7                  -1  1    295424  ultralytics.nn.modules.conv.Conv             [128, 256, 3, 2]              
+  8                  -1  1    460288  ultralytics.nn.modules.block.C2f             [256, 256, 1, True]           
+  9                  -1  1    164608  ultralytics.nn.modules.block.SPPF            [256, 256, 5]                 
+ 10                  -1  1         0  torch.nn.modules.upsampling.Upsample         [None, 2, 'nearest']          
+ 11             [-1, 6]  1         0  ultralytics.nn.modules.conv.Concat           [1]                           
+ 12                  -1  1    148224  ultralytics.nn.modules.block.C2f             [384, 128, 1]                 
+ 13                  -1  1         0  torch.nn.modules.upsampling.Upsample         [None, 2, 'nearest']          
+ 14             [-1, 4]  1         0  ultralytics.nn.modules.conv.Concat           [1]                           
+ 15                  -1  1     37248  ultralytics.nn.modules.block.C2f             [192, 64, 1]                  
+ 16                  -1  1     36992  ultralytics.nn.modules.conv.Conv             [64, 64, 3, 2]                
+ 17            [-1, 12]  1         0  ultralytics.nn.modules.conv.Concat           [1]                           
+ 18                  -1  1    123648  ultralytics.nn.modules.block.C2f             [192, 128, 1]                 
+ 19                  -1  1    147712  ultralytics.nn.modules.conv.Conv             [128, 128, 3, 2]              
+ 20             [-1, 9]  1         0  ultralytics.nn.modules.conv.Concat           [1]                           
+ 21                  -1  1    493056  ultralytics.nn.modules.block.C2f             [384, 256, 1]                 
+ 22        [15, 18, 21]  1    897664  ultralytics.nn.modules.head.Detect           [80, 16, None, [64, 128, 256]]
+Model summary: 129 layers, 3,157,200 parameters, 3,157,184 gradients, 8.9 GFLOPs
+
+[qat] wrapped 44 conv layers @ 4-bit (stem + entire Detect head FP32; ste=correct, mu_learnable=False)
+[qat] CLIP text tower freed after caching prompts (memory)
+[qat] VLM teacher ready: ViT-B-16/openai (quick_gelu=True), 80 prompts
+[qat] loss-weight grad_scale = 0.01562
+[qat] learnable loss weights: shared (clamp ±3.0)
+[qat] RESUME: loaded 401 tensors from checkpoint; missing student tensors = 0 []
+Freezing layer 'model.22.dfl.conv.weight'
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.0.conv.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.0.bn.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.0.bn.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.1.conv.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.1.bn.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.1.bn.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.2.cv1.conv.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.2.cv1.bn.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.2.cv1.bn.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.2.cv2.conv.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.2.cv2.bn.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.2.cv2.bn.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.2.m.0.cv1.conv.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.2.m.0.cv1.bn.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.2.m.0.cv1.bn.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.2.m.0.cv2.conv.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.2.m.0.cv2.bn.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.2.m.0.cv2.bn.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.3.conv.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.3.bn.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.3.bn.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.4.cv1.conv.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.4.cv1.bn.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.4.cv1.bn.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.4.cv2.conv.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.4.cv2.bn.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.4.cv2.bn.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.4.m.0.cv1.conv.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.4.m.0.cv1.bn.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.4.m.0.cv1.bn.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.4.m.0.cv2.conv.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.4.m.0.cv2.bn.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.4.m.0.cv2.bn.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.4.m.1.cv1.conv.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.4.m.1.cv1.bn.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.4.m.1.cv1.bn.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.4.m.1.cv2.conv.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.4.m.1.cv2.bn.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.4.m.1.cv2.bn.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.5.conv.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.5.bn.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.5.bn.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.6.cv1.conv.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.6.cv1.bn.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.6.cv1.bn.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.6.cv2.conv.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.6.cv2.bn.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.6.cv2.bn.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.6.m.0.cv1.conv.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.6.m.0.cv1.bn.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.6.m.0.cv1.bn.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.6.m.0.cv2.conv.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.6.m.0.cv2.bn.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.6.m.0.cv2.bn.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.6.m.1.cv1.conv.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.6.m.1.cv1.bn.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.6.m.1.cv1.bn.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.6.m.1.cv2.conv.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.6.m.1.cv2.bn.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.6.m.1.cv2.bn.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.7.conv.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.7.bn.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.7.bn.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.8.cv1.conv.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.8.cv1.bn.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.8.cv1.bn.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.8.cv2.conv.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.8.cv2.bn.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.8.cv2.bn.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.8.m.0.cv1.conv.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.8.m.0.cv1.bn.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.8.m.0.cv1.bn.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.8.m.0.cv2.conv.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.8.m.0.cv2.bn.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.8.m.0.cv2.bn.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.9.cv1.conv.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.9.cv1.bn.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.9.cv1.bn.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.9.cv2.conv.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.9.cv2.bn.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.9.cv2.bn.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.12.cv1.conv.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.12.cv1.bn.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.12.cv1.bn.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.12.cv2.conv.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.12.cv2.bn.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.12.cv2.bn.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.12.m.0.cv1.conv.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.12.m.0.cv1.bn.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.12.m.0.cv1.bn.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.12.m.0.cv2.conv.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.12.m.0.cv2.bn.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.12.m.0.cv2.bn.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.15.cv1.conv.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.15.cv1.bn.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.15.cv1.bn.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.15.cv2.conv.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.15.cv2.bn.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.15.cv2.bn.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.15.m.0.cv1.conv.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.15.m.0.cv1.bn.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.15.m.0.cv1.bn.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.15.m.0.cv2.conv.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.15.m.0.cv2.bn.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.15.m.0.cv2.bn.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.16.conv.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.16.bn.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.16.bn.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.18.cv1.conv.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.18.cv1.bn.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.18.cv1.bn.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.18.cv2.conv.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.18.cv2.bn.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.18.cv2.bn.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.18.m.0.cv1.conv.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.18.m.0.cv1.bn.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.18.m.0.cv1.bn.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.18.m.0.cv2.conv.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.18.m.0.cv2.bn.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.18.m.0.cv2.bn.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.19.conv.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.19.bn.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.19.bn.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.21.cv1.conv.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.21.cv1.bn.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.21.cv1.bn.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.21.cv2.conv.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.21.cv2.bn.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.21.cv2.bn.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.21.m.0.cv1.conv.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.21.m.0.cv1.bn.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.21.m.0.cv1.bn.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.21.m.0.cv2.conv.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.21.m.0.cv2.bn.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.21.m.0.cv2.bn.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.22.cv2.0.0.conv.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.22.cv2.0.0.bn.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.22.cv2.0.0.bn.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.22.cv2.0.1.conv.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.22.cv2.0.1.bn.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.22.cv2.0.1.bn.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.22.cv2.0.2.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.22.cv2.0.2.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.22.cv2.1.0.conv.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.22.cv2.1.0.bn.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.22.cv2.1.0.bn.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.22.cv2.1.1.conv.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.22.cv2.1.1.bn.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.22.cv2.1.1.bn.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.22.cv2.1.2.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.22.cv2.1.2.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.22.cv2.2.0.conv.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.22.cv2.2.0.bn.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.22.cv2.2.0.bn.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.22.cv2.2.1.conv.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.22.cv2.2.1.bn.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.22.cv2.2.1.bn.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.22.cv2.2.2.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.22.cv2.2.2.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.22.cv3.0.0.conv.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.22.cv3.0.0.bn.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.22.cv3.0.0.bn.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.22.cv3.0.1.conv.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.22.cv3.0.1.bn.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.22.cv3.0.1.bn.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.22.cv3.0.2.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.22.cv3.0.2.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.22.cv3.1.0.conv.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.22.cv3.1.0.bn.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.22.cv3.1.0.bn.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.22.cv3.1.1.conv.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.22.cv3.1.1.bn.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.22.cv3.1.1.bn.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.22.cv3.1.2.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.22.cv3.1.2.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.22.cv3.2.0.conv.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.22.cv3.2.0.bn.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.22.cv3.2.0.bn.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.22.cv3.2.1.conv.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.22.cv3.2.1.bn.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.22.cv3.2.1.bn.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.22.cv3.2.2.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'teacher_detector.model.22.cv3.2.2.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+Freezing layer 'teacher_detector.model.22.dfl.conv.weight'
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.logit_scale'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.class_embedding'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.positional_embedding'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.proj'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.conv1.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.ln_pre.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.ln_pre.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.0.ln_1.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.0.ln_1.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.0.attn.in_proj_weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.0.attn.in_proj_bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.0.attn.out_proj.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.0.attn.out_proj.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.0.ln_2.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.0.ln_2.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.0.mlp.c_fc.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.0.mlp.c_fc.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.0.mlp.c_proj.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.0.mlp.c_proj.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.1.ln_1.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.1.ln_1.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.1.attn.in_proj_weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.1.attn.in_proj_bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.1.attn.out_proj.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.1.attn.out_proj.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.1.ln_2.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.1.ln_2.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.1.mlp.c_fc.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.1.mlp.c_fc.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.1.mlp.c_proj.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.1.mlp.c_proj.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.2.ln_1.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.2.ln_1.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.2.attn.in_proj_weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.2.attn.in_proj_bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.2.attn.out_proj.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.2.attn.out_proj.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.2.ln_2.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.2.ln_2.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.2.mlp.c_fc.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.2.mlp.c_fc.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.2.mlp.c_proj.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.2.mlp.c_proj.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.3.ln_1.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.3.ln_1.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.3.attn.in_proj_weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.3.attn.in_proj_bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.3.attn.out_proj.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.3.attn.out_proj.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.3.ln_2.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.3.ln_2.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.3.mlp.c_fc.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.3.mlp.c_fc.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.3.mlp.c_proj.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.3.mlp.c_proj.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.4.ln_1.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.4.ln_1.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.4.attn.in_proj_weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.4.attn.in_proj_bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.4.attn.out_proj.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.4.attn.out_proj.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.4.ln_2.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.4.ln_2.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.4.mlp.c_fc.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.4.mlp.c_fc.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.4.mlp.c_proj.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.4.mlp.c_proj.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.5.ln_1.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.5.ln_1.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.5.attn.in_proj_weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.5.attn.in_proj_bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.5.attn.out_proj.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.5.attn.out_proj.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.5.ln_2.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.5.ln_2.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.5.mlp.c_fc.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.5.mlp.c_fc.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.5.mlp.c_proj.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.5.mlp.c_proj.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.6.ln_1.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.6.ln_1.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.6.attn.in_proj_weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.6.attn.in_proj_bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.6.attn.out_proj.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.6.attn.out_proj.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.6.ln_2.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.6.ln_2.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.6.mlp.c_fc.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.6.mlp.c_fc.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.6.mlp.c_proj.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.6.mlp.c_proj.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.7.ln_1.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.7.ln_1.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.7.attn.in_proj_weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.7.attn.in_proj_bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.7.attn.out_proj.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.7.attn.out_proj.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.7.ln_2.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.7.ln_2.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.7.mlp.c_fc.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.7.mlp.c_fc.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.7.mlp.c_proj.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.7.mlp.c_proj.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.8.ln_1.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.8.ln_1.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.8.attn.in_proj_weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.8.attn.in_proj_bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.8.attn.out_proj.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.8.attn.out_proj.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.8.ln_2.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.8.ln_2.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.8.mlp.c_fc.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.8.mlp.c_fc.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.8.mlp.c_proj.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.8.mlp.c_proj.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.9.ln_1.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.9.ln_1.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.9.attn.in_proj_weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.9.attn.in_proj_bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.9.attn.out_proj.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.9.attn.out_proj.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.9.ln_2.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.9.ln_2.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.9.mlp.c_fc.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.9.mlp.c_fc.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.9.mlp.c_proj.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.9.mlp.c_proj.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.10.ln_1.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.10.ln_1.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.10.attn.in_proj_weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.10.attn.in_proj_bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.10.attn.out_proj.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.10.attn.out_proj.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.10.ln_2.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.10.ln_2.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.10.mlp.c_fc.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.10.mlp.c_fc.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.10.mlp.c_proj.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.10.mlp.c_proj.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.11.ln_1.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.11.ln_1.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.11.attn.in_proj_weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.11.attn.in_proj_bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.11.attn.out_proj.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.11.attn.out_proj.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.11.ln_2.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.11.ln_2.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.11.mlp.c_fc.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.11.mlp.c_fc.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.11.mlp.c_proj.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.transformer.resblocks.11.mlp.c_proj.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.ln_post.weight'. See ultralytics.engine.trainer for customization of frozen layers.
+WARNING ⚠️ setting 'requires_grad=True' for frozen layer 'vlm_teacher.clip_model.visual.ln_post.bias'. See ultralytics.engine.trainer for customization of frozen layers.
+[34m[1mAMP: [0mrunning Automatic Mixed Precision (AMP) checks...
+[34m[1mAMP: [0mchecks passed ✅
+[34m[1mtrain: [0mFast image access ✅ (ping: 0.0±0.0 ms, read: 4283.1±2224.4 MB/s, size: 192.7 KB)
+[K[34m[1mtrain: [0mScanning /home/haniye/master_thesis/data/subset20k/labels/train.cache... 19827 images, 173 backgrounds, 0 corrupt: 100% ━━━━━━━━━━━━ 20000/20000 4.9Git/s 0.0s
+[34m[1mval: [0mFast image access ✅ (ping: 0.0±0.0 ms, read: 4396.9±1518.8 MB/s, size: 143.4 KB)
+[K[34m[1mval: [0mScanning /home/haniye/master_thesis/data/raw_data/labels/val2017.cache... 5000 images, 48 backgrounds, 0 corrupt: 100% ━━━━━━━━━━━━ 5000/5000 1.9Git/s 0.0s
+[34m[1moptimizer:[0m MuSGD(lr=0.01, momentum=0.937) with parameter groups 141 weight(decay=0.0), 179 weight(decay=0.0005), 200 bias(decay=0.0)
+[qat] loss weights in their own optimizer group (2 params, weight_decay=0)
+Resuming training runs/detect/runs/qat/v17_n_H2_s0/weights/last.pt from epoch 5 to 50 total epochs
+Traceback (most recent call last):
+  File "/home/haniye/master_thesis/phase2/qat_engine_v17.py", line 692, in <module>
+    main()
+  File "/home/haniye/master_thesis/phase2/qat_engine_v17.py", line 672, in main
+    trainer.train()
+  File "/home/haniye/master_thesis/.thesisvenv/lib/python3.12/site-packages/ultralytics/engine/trainer.py", line 262, in train
+    self._do_train()
+  File "/home/haniye/master_thesis/.thesisvenv/lib/python3.12/site-packages/ultralytics/engine/trainer.py", line 472, in _do_train
+    self._setup_train()
+  File "/home/haniye/master_thesis/phase2/qat_engine_v17.py", line 576, in _setup_train
+    result = super()._setup_train(*args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/haniye/master_thesis/.thesisvenv/lib/python3.12/site-packages/ultralytics/engine/trainer.py", line 464, in _setup_train
+    self.resume_training(ckpt)
+  File "/home/haniye/master_thesis/phase2/qat_engine_v17.py", line 566, in resume_training
+    return super().resume_training(ckpt)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/haniye/master_thesis/.thesisvenv/lib/python3.12/site-packages/ultralytics/engine/trainer.py", line 1138, in resume_training
+    self._load_checkpoint_state(ckpt)
+  File "/home/haniye/master_thesis/.thesisvenv/lib/python3.12/site-packages/ultralytics/engine/trainer.py", line 1076, in _load_checkpoint_state
+    self.optimizer.load_state_dict(ckpt["optimizer"])
+  File "/home/haniye/master_thesis/.thesisvenv/lib/python3.12/site-packages/torch/_compile.py", line 54, in inner
+    return disable_fn(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/haniye/master_thesis/.thesisvenv/lib/python3.12/site-packages/torch/_dynamo/eval_frame.py", line 1548, in _fn
+    return fn(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^
+  File "/home/haniye/master_thesis/.thesisvenv/lib/python3.12/site-packages/torch/optim/optimizer.py", line 969, in load_state_dict
+    raise ValueError(
+ValueError: loaded state dict contains a parameter group that doesn't match the size of optimizer's group

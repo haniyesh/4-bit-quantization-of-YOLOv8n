@@ -1,0 +1,647 @@
+#!/usr/bin/env python3
+"""Phase-2 QAT engine v17 (ultralytics 8.4.183-compatible).
+
+Built on engine v15/v16. Every change below has a legacy flag so old ledger
+rows stay reproducible and attributable.
+
+v17 changes
+-----------
+1. STE fix (--ste correct|legacy, default correct).
+   v15 computed  round(x) + (x - round(x)).detach().  torch.round has ZERO
+   gradient and the detached part has none either, so the quantized conv
+   weights received gradient only through the per-channel scale (its max
+   element). "correct" = standard STE:  x + (round(x) - x).detach(),
+   with the clamp to the signed 4-bit range that the proposal describes.
+   Consequence for mu: with a correct STE, mu cancels in the backward pass
+   and gets gradient only from clipped weights. Because the scale is
+   max|w|/7, no weight is ever clipped, so mu receives exactly zero gradient.
+   mu is therefore off by default; --mu-learnable on is kept for ablation.
+2. Teacher-BN fix. v15 called teacher.train() for train-format head outputs,
+   which also switched the teacher's BatchNorm layers to batch statistics and
+   updated their running stats every step (a drifting, noisy teacher). v17
+   keeps the whole teacher in eval mode and flips ONLY the Detect module's own
+   .training flag (not its children), so the head returns its train-format
+   output while every BN uses frozen running stats.
+3. Binary head KD (--head-kd binary|softmax, default binary). YOLOv8 class
+   scores are independent sigmoids, so the head teacher is distilled with a
+   per-class Bernoulli KL. --head-kd-anchor-reduce mean|sum (default mean)
+   controls how the per-anchor KL is pooled per image.
+4. Normalized gate (--gate normalized|legacy, default normalized). Both
+   teachers' beliefs become distributions over the classes before comparison:
+   head teacher = per-class max-over-anchors sigmoid, renormalized to sum 1;
+   CLIP = its native softmax (T=1). legacy = v15 behaviour (softmax over
+   classes for the head teacher, CLIP at the KD temperature).
+5. Learnable loss weights (--learnable-weights off|shared|per_teacher).
+     shared      : a*L_det - log a + b*(hw*T1 + vw*T2) - log b
+     per_teacher : a*L_det - log a + b*hw*T1 - log b + c*vw*T2 - log c
+   alpha = exp(a) etc., init 0, clamped to [-clamp, clamp] in both the weight
+   and the -log term; registered in their own optimizer group with
+   weight_decay = 0. shared keeps the gate's split between teachers;
+   per_teacher normalizes each teacher's total to ~1 and undoes it (kept only
+   to demonstrate that effect).
+6. Instrumentation: every 500 steps prints det loss, T1, T2, alpha, beta,
+   gamma, the CLIP share of the effective KD signal and the mean gate weight.
+   The first step prints the ratio between the backpropagated detection loss
+   and sum(loss_items) (Ultralytics may scale the former by batch size).
+
+Unchanged from v15: Phase-1 scheme parity (stem + entire Detect head FP32,
+44 wrapped convs), fuse disabled, picklable hook/wrapper, SMOKE_* honesty rule.
+"""
+import argparse
+import functools
+
+import torch
+import torch.nn as nn
+import torch.nn.functional as F
+from ultralytics import YOLO
+from ultralytics.models.yolo.detect import DetectionTrainer
+from ultralytics.nn.tasks import BaseModel as _NNBaseModel
+
+ENGINE_VERSION = "v17"
+EPS = 1e-8
+
+
+# ----------------------------------------------------------------------------
+# Quantizer
+# ----------------------------------------------------------------------------
+def quantize_weights_to_4bit(weights, grid_shift, bits=4, ste="correct"):
+    """Per-output-channel symmetric fake quantization with a straight-through gradient.
+
+    scale  = max|w| per output channel / qmax
+    scaled = w / scale + grid_shift
+    forward  : round(clamp(scaled))       (true b-bit damage, levels -2^(b-1)..2^(b-1)-1)
+    backward : identity inside the range  (standard STE)
+    """
+    qmax = 2 ** (bits - 1) - 1
+    qmin = -(qmax + 1)
+    scale = (weights.abs().amax(dim=(1, 2, 3), keepdim=True) / qmax).clamp_min(EPS)
+    scaled = weights / scale + grid_shift
+    if ste == "legacy":   # v15 expression: zero gradient through the rounding
+        rounded = torch.round(scaled) + (scaled - torch.round(scaled)).detach()
+        return (rounded - grid_shift) * scale
+    clamped = scaled.clamp(qmin, qmax)
+    rounded = clamped + (torch.round(clamped) - clamped).detach()
+    return (rounded - grid_shift) * scale
+
+
+class _ConvWithFakeQuantWeight(nn.Module):
+    """Hold one original Conv2d; quantize its weight before every use."""
+
+    def __init__(self, original_conv, bits=4, mu_init=0.0, mu_learnable=False, ste="correct"):
+        super().__init__()
+        self.original_conv = original_conv
+        self.bits = bits
+        self.ste = ste
+        grid_shift = torch.full((original_conv.weight.shape[0], 1, 1, 1), float(mu_init))
+        if mu_learnable:
+            self.grid_shift = nn.Parameter(grid_shift)
+        else:   # buffer: invisible to the trainer's force-unfreeze and to the optimizer
+            self.register_buffer("grid_shift", grid_shift)
+
+    def forward(self, input_tensor):
+        quantized_weight = quantize_weights_to_4bit(
+            self.original_conv.weight, self.grid_shift, self.bits, self.ste)
+        return F.conv2d(input_tensor, quantized_weight, self.original_conv.bias,
+                        self.original_conv.stride, self.original_conv.padding,
+                        self.original_conv.dilation, self.original_conv.groups)
+
+
+def wrap_convs_with_fake_quant(model, bits=4, mu_init=0.0, mu_learnable=False, ste="correct"):
+    """Phase-1 pilot scheme: stem (model.0) and the ENTIRE Detect head stay FP32."""
+    n_wrapped = 0
+    head_prefix = f"model.{len(model.model) - 1}."
+    for name, module in list(model.named_modules()):
+        if type(module).__name__ != "Conv":
+            continue
+        if name == "model.0" or name.startswith(head_prefix):
+            continue
+        if isinstance(getattr(module, "conv", None), nn.Conv2d):
+            module.conv = _ConvWithFakeQuantWeight(module.conv, bits, mu_init, mu_learnable, ste)
+            n_wrapped += 1
+    print(f"[qat] wrapped {n_wrapped} conv layers @ {bits}-bit (stem + entire Detect head FP32; "
+          f"ste={ste}, mu_learnable={mu_learnable})")
+    if mu_learnable and ste == "correct":
+        print("[qat] NOTE: with ste=correct and scale=max|w|/qmax no weight is clipped, "
+              "so mu receives zero gradient (expected; see engine docstring).")
+    return n_wrapped
+
+
+# ----------------------------------------------------------------------------
+# Head outputs
+# ----------------------------------------------------------------------------
+def head_class_tensors(preds, n_classes):
+    """Class logits (B, n_classes, anchors) from train-format head outputs (8.4 dict or list API)."""
+    if isinstance(preds, dict):
+        if "one2many" in preds:
+            preds = preds["one2many"]
+        return [preds["scores"]]
+    return [s[:, -n_classes:].flatten(2) for s in preds]
+
+
+def run_teacher_head(teacher, images):
+    """Teacher forward with train-format head output and FROZEN BatchNorm.
+
+    Only the Detect module's own flag is flipped (attribute, not .train()),
+    so its children - and every BN in the network - stay in eval mode.
+    """
+    teacher.eval()
+    head = teacher.model[-1]
+    head.training = True
+    try:
+        return teacher(images)
+    finally:
+        head.training = False
+
+
+# ----------------------------------------------------------------------------
+# Distillation losses
+# ----------------------------------------------------------------------------
+def softmax_head_distillation_loss(student_preds, teacher_preds, n_classes=80, temperature=2.0):
+    """v15 head KD: KL(teacher || student) with softmax over classes, summed over anchors. -> (B,)"""
+    student_scales = head_class_tensors(student_preds, n_classes)
+    teacher_scales = head_class_tensors(teacher_preds, n_classes)
+    per_image_kl = 0.0
+    for student_scores, teacher_scores in zip(student_scales, teacher_scales):
+        student_log_probs = torch.log_softmax(student_scores.float() / temperature, dim=1)
+        teacher_probs = torch.softmax(teacher_scores.float() / temperature, dim=1)
+        per_image_kl = per_image_kl + F.kl_div(
+            student_log_probs, teacher_probs, reduction="none").sum(dim=(1, 2))
+    return per_image_kl * (temperature ** 2) / len(student_scales)
+
+
+def binary_head_distillation_loss(student_preds, teacher_preds, n_classes=80,
+                                  temperature=2.0, anchor_reduce="mean"):
+    """Per-class Bernoulli KL(teacher || student) on sigmoid class scores. -> (B,)
+
+    KL = t*(log t - log s) + (1-t)*(log(1-t) - log(1-s)), summed over classes,
+    then mean (or sum) over anchors, averaged over scales, times T^2.
+    """
+    student_scales = head_class_tensors(student_preds, n_classes)
+    teacher_scales = head_class_tensors(teacher_preds, n_classes)
+    per_image_kl = 0.0
+    for student_scores, teacher_scores in zip(student_scales, teacher_scales):
+        zs = student_scores.float() / temperature
+        zt = teacher_scores.float() / temperature
+        log_t, log_1mt = F.logsigmoid(zt), F.logsigmoid(-zt)
+        log_s, log_1ms = F.logsigmoid(zs), F.logsigmoid(-zs)
+        t = log_t.exp()
+        kl = t * (log_t - log_s) + (1.0 - t) * (log_1mt - log_1ms)   # (B, C, A)
+        kl = kl.sum(dim=1)                                          # over classes -> (B, A)
+        kl = kl.mean(dim=1) if anchor_reduce == "mean" else kl.sum(dim=1)
+        per_image_kl = per_image_kl + kl
+    return per_image_kl * (temperature ** 2) / len(student_scales)
+
+
+def student_image_class_distribution(student_preds, n_classes=80, temperature=2.0):
+    """One distribution per image: softmax over the per-class max logit across anchors and scales."""
+    best = None
+    for scores in head_class_tensors(student_preds, n_classes):
+        per_class = scores.float().amax(dim=2)
+        best = per_class if best is None else torch.maximum(best, per_class)
+    return torch.softmax(best / temperature, dim=1)
+
+
+def image_level_distillation_loss(student_dist, teacher_dist):
+    """KL(VLM || student) on whole-image class distributions. -> (B,)"""
+    student_log_probs = torch.log(student_dist.clamp_min(EPS))
+    return F.kl_div(student_log_probs, teacher_dist, reduction="none").sum(dim=1)
+
+
+# ----------------------------------------------------------------------------
+# Gate
+# ----------------------------------------------------------------------------
+def teacher_beliefs_on_true_classes(teacher_preds, vlm_logits, batch, n_classes=80,
+                                    gate="normalized", kd_temperature=2.0):
+    """Each teacher's belief in the ground-truth classes, per image.
+
+    normalized: head = per-class max-over-anchors sigmoid, renormalized to a
+                distribution; CLIP = softmax at T=1. Same scale for both.
+    legacy    : v15 (head softmax over classes at T=1; CLIP at the KD temperature).
+    Returns (belief_head, belief_vlm, has_objects), each (B,).
+    """
+    with torch.no_grad():
+        head_scales = head_class_tensors(teacher_preds, n_classes)
+        per_class = 0.0
+        for scores in head_scales:
+            scores = scores.float()
+            if gate == "legacy":
+                per_class = per_class + torch.softmax(scores, dim=1).amax(dim=2)
+            else:
+                per_class = per_class + torch.sigmoid(scores).amax(dim=2)
+        per_class = per_class / len(head_scales)                       # (B, C)
+        if gate == "legacy":
+            vlm_probs = torch.softmax(vlm_logits / kd_temperature, dim=1)
+        else:
+            per_class = per_class / per_class.sum(dim=1, keepdim=True).clamp_min(EPS)
+            vlm_probs = torch.softmax(vlm_logits, dim=1)
+
+        batch_size = vlm_logits.shape[0]
+        true_classes = batch["cls"].long().view(-1)
+        image_of_box = batch["batch_idx"].long().view(-1)
+        # (B, C) indicator of which classes are present in each image
+        present = torch.zeros(batch_size, n_classes, device=vlm_logits.device)
+        present[image_of_box, true_classes] = 1.0
+        n_present = present.sum(dim=1)
+        has_objects = (n_present > 0).float()
+        denom = n_present.clamp_min(1.0)
+        belief_head = (per_class * present).sum(dim=1) / denom
+        belief_vlm = (vlm_probs * present).sum(dim=1) / denom
+    return belief_head, belief_vlm, has_objects
+
+
+def teacher_weights_by_correctness(belief_head, belief_vlm):
+    """Split weight 1 between teachers by who trusted the truth more on this image."""
+    weight_head = belief_head / (belief_head + belief_vlm + EPS)
+    return weight_head, 1.0 - weight_head
+
+
+# ----------------------------------------------------------------------------
+# Teachers and learnable weights
+# ----------------------------------------------------------------------------
+class _FrozenClipTeacher(nn.Module):
+    """Frozen CLIP ViT-B/16, zero-shot over class prompts -> logits (B, n_classes)."""
+
+    def __init__(self, class_names, model_name="ViT-B-16", pretrained="openai"):
+        super().__init__()
+        import open_clip
+        from open_clip.constants import OPENAI_DATASET_MEAN, OPENAI_DATASET_STD
+        if not class_names:
+            raise ValueError("VLM teacher needs class names (check --data yaml 'names')")
+        clip_model, _, _ = open_clip.create_model_and_transforms(
+            model_name, pretrained=pretrained, force_quick_gelu=(pretrained == "openai"))
+        tokenizer = open_clip.get_tokenizer(model_name)
+        clip_model.eval()
+        for param in clip_model.parameters():
+            param.requires_grad_(False)
+        self.clip_model = clip_model
+        self.register_buffer("clip_mean", torch.tensor(OPENAI_DATASET_MEAN).view(1, 3, 1, 1))
+        self.register_buffer("clip_std", torch.tensor(OPENAI_DATASET_STD).view(1, 3, 1, 1))
+        with torch.no_grad():
+            prompts = tokenizer([f"a photo of a {name}." for name in class_names])
+            text_features = clip_model.encode_text(prompts)
+            text_features = text_features / text_features.norm(dim=-1, keepdim=True)
+        self.register_buffer("text_features", text_features.float())
+        # Memory: the 80 text features are now cached, so the text tower (~63M params,
+        # ~250 MB) is never used again. Free it; encode_image needs only .visual.
+        for _attr in ("transformer", "token_embedding", "ln_final", "text_projection",
+                      "positional_embedding", "attn_mask", "text"):
+            if hasattr(clip_model, _attr):
+                delattr(clip_model, _attr)
+        print("[qat] CLIP text tower freed after caching prompts (memory)")
+        print(f"[qat] VLM teacher ready: {model_name}/{pretrained} "
+              f"(quick_gelu={pretrained == 'openai'}), {len(class_names)} prompts")
+
+    def forward(self, images):
+        self.eval()   # the trainer's model.train() would otherwise flip it
+        with torch.no_grad():
+            resized = F.interpolate(images, size=(224, 224), mode="bilinear", align_corners=False)
+            normalized = (resized - self.clip_mean) / self.clip_std
+            image_features = self.clip_model.encode_image(normalized)
+            image_features = image_features / image_features.norm(dim=-1, keepdim=True)
+            return (image_features.float() @ self.text_features.T
+                    * self.clip_model.logit_scale.exp())
+
+
+def _scale_gradient(x, factor):
+    """Forward value x, gradient multiplied by factor (picklable, no tensor hooks)."""
+    return x * factor + (x - x * factor).detach()
+
+
+class _KDLossWeights(nn.Module):
+    """Learnable log-weights a, b (and c), Kendall form, clamped."""
+
+    def __init__(self, mode="shared", clamp=3.0):
+        super().__init__()
+        assert mode in ("shared", "per_teacher")
+        self.mode = mode
+        self.clamp = clamp
+        self.a = nn.Parameter(torch.zeros(()))
+        self.b = nn.Parameter(torch.zeros(()))
+        self.c = nn.Parameter(torch.zeros(())) if mode == "per_teacher" else None
+
+    def weight(self, p):
+        """Returns (exp(s), s) with the clamp applied to both terms."""
+        s = _scale_gradient(p, getattr(self, "grad_scale", 1.0)).clamp(-self.clamp, self.clamp)
+        return s.exp(), s
+
+
+def _fuse_disabled(model, verbose=True):
+    """No-op replacement for BaseModel.fuse (fusion must not touch fake-quant convs)."""
+    return model
+
+
+class _StudentHeadStasher:
+    """Picklable forward hook: keep train-mode Detect-head outputs on the head."""
+
+    def __call__(self, module, inputs, output):
+        if module.training:
+            module._kd_student_heads = output
+
+
+# ----------------------------------------------------------------------------
+# Loss wrapper
+# ----------------------------------------------------------------------------
+class _LossWithKD:
+    """Picklable loss wrapper: detection loss + (gated) KD + optional learnable weights."""
+
+    def __init__(self, model, n_classes, head_kd_weight, vlm_kd_weight,
+                 head_kd="binary", anchor_reduce="mean", gate="normalized",
+                 temperature=2.0, log_every=500):
+        self.model = model
+        self.n_classes = n_classes
+        self.head_kd_weight = head_kd_weight
+        self.vlm_kd_weight = vlm_kd_weight
+        self.head_kd = head_kd
+        self.anchor_reduce = anchor_reduce
+        self.gate = gate
+        self.temperature = temperature
+        self.log_every = log_every
+        self.call_count = 0
+        self._reset_log()
+
+    def _reset_log(self):
+        self.log_sums = {k: 0.0 for k in
+                         ("det", "T1", "T2", "alpha", "beta", "gamma", "clip_share", "w2")}
+
+    def _head_kl(self, student_heads, teacher_heads):
+        if self.head_kd == "softmax":
+            return softmax_head_distillation_loss(
+                student_heads, teacher_heads, self.n_classes, self.temperature)
+        return binary_head_distillation_loss(
+            student_heads, teacher_heads, self.n_classes, self.temperature, self.anchor_reduce)
+
+    def __call__(self, batch, preds=None):
+        det_loss, loss_items = _NNBaseModel.loss(self.model, batch, preds)
+        head = self.model.model[-1]
+        student_heads = getattr(head, "_kd_student_heads", None)
+        if student_heads is None or not self.model.training:
+            return det_loss, loss_items
+        head._kd_student_heads = None
+        # 8.4.183 returns the detection loss as a per-component vector (box, cls, dfl),
+        # summed later by the trainer. Collapse it to a scalar before adding KD terms,
+        # otherwise every scalar term (KD, -log a, ...) is broadcast and counted 3 times.
+        det_total = det_loss.sum()
+        # The trainer's det loss is batch-SUMMED (x batch size, confirmed by the
+        # [qat][scale] line = 8.00 at batch 8) while KD terms are per-image means.
+        # Put every term on the per-image scale, combine, then multiply the total by
+        # the batch size to keep the trainer's gradient scale. This (i) gives KD its
+        # intended weight relative to detection and (ii) keeps alpha* = 1/L_det inside
+        # the clamp (a batch-summed L_det ~ 40 would need a ~ -3.7, past the -3 clamp).
+        batch_size = batch["img"].shape[0]
+        det_per_image = det_total / batch_size
+
+        with torch.no_grad():
+            teacher_heads = run_teacher_head(self.model.teacher_detector, batch["img"])
+            vlm_logits = self.model.vlm_teacher(batch["img"]) \
+                if hasattr(self.model, "vlm_teacher") else None
+
+        head_kl = self._head_kl(student_heads, teacher_heads)            # (B,)
+        if vlm_logits is None:
+            t1 = head_kl.mean()
+            t2 = head_kl.new_zeros(())
+            w2_mean = 0.0
+        else:
+            belief_head, belief_vlm, has_objects = teacher_beliefs_on_true_classes(
+                teacher_heads, vlm_logits, batch, self.n_classes, self.gate, self.temperature)
+            w1, w2 = teacher_weights_by_correctness(belief_head, belief_vlm)
+            w1, w2 = (w1 * has_objects).detach(), (w2 * has_objects).detach()
+            vlm_dist = torch.softmax(vlm_logits / self.temperature, dim=1)
+            image_kl = image_level_distillation_loss(
+                student_image_class_distribution(student_heads, self.n_classes, self.temperature),
+                vlm_dist)
+            n_with_objects = has_objects.sum().clamp_min(1.0)
+            t1 = (w1 * head_kl).sum() / n_with_objects
+            t2 = (w2 * image_kl).sum() / n_with_objects
+            w2_mean = float(w2.sum() / n_with_objects)
+
+        kd1 = self.head_kd_weight * t1
+        kd2 = self.vlm_kd_weight * t2
+        weights = getattr(self.model, "kd_loss_weights", None)
+        if weights is None:
+            alpha = beta = gamma = 1.0
+            loss = batch_size * (det_per_image + kd1 + kd2)
+            e1, e2 = float(kd1.detach()), float(kd2.detach())
+        else:
+            alpha_t, sa = weights.weight(weights.a)
+            beta_t, sb = weights.weight(weights.b)
+            if weights.mode == "per_teacher":
+                gamma_t, sc = weights.weight(weights.c)
+                loss = batch_size * (alpha_t * det_per_image - sa + beta_t * kd1 - sb + gamma_t * kd2 - sc)
+            else:
+                gamma_t = beta_t
+                loss = batch_size * (alpha_t * det_per_image - sa + beta_t * (kd1 + kd2) - sb)
+            alpha, beta, gamma = (float(alpha_t.detach()), float(beta_t.detach()),
+                                  float(gamma_t.detach()))
+            e1, e2 = beta * float(kd1.detach()), gamma * float(kd2.detach())
+
+        self.call_count += 1
+        if self.call_count == 1:
+            items_sum = float(loss_items.sum()) if torch.is_tensor(loss_items) \
+                else sum(float(v) for v in loss_items.values())
+            print(f"[qat][scale] backpropagated det loss / sum(loss_items) = "
+                  f"{float(det_total.detach()) / max(items_sum, EPS):.2f} "
+                  f"(≈ batch size: det loss is batch-summed; v17 rescales all terms per image, then x batch)",
+                  flush=True)
+        s = self.log_sums
+        s["det"] += float(det_per_image.detach())
+        s["T1"] += float(t1.detach())
+        s["T2"] += float(t2.detach())
+        s["alpha"] += alpha
+        s["beta"] += beta
+        s["gamma"] += gamma
+        s["clip_share"] += e2 / (e1 + e2 + EPS)
+        s["w2"] += w2_mean
+        if self.call_count % self.log_every == 0:
+            n = self.log_every
+            print(f"[qat][kd] step={self.call_count}: det={s['det'] / n:.4f} "
+                  f"T1={s['T1'] / n:.5f} T2={s['T2'] / n:.5f} | "
+                  f"alpha={s['alpha'] / n:.3f} beta={s['beta'] / n:.3f} gamma={s['gamma'] / n:.3f} | "
+                  f"clip_share={s['clip_share'] / n:.3f} w2_mean={s['w2'] / n:.3f}", flush=True)
+            self._reset_log()
+        return loss, loss_items
+
+
+# ----------------------------------------------------------------------------
+# Trainer
+# ----------------------------------------------------------------------------
+class TwoTeacherQuantTrainer(DetectionTrainer):
+    """Ultralytics trainer + W4A32 fake-quant student + gated two-teacher KD."""
+
+    def __init__(self, teacher_weights=None, head_kd_weight=1.0, vlm_kd_weight=1.0,
+                 vlm="none", vlm_names=None, vlm_model="ViT-B-16", vlm_pretrained="openai",
+                 bits=4, mu_init=0.0, mu_learnable=False, ste="correct",
+                 head_kd="binary", anchor_reduce="mean", gate="normalized",
+                 learnable_weights="off", lw_clamp=3.0, **kwargs):
+        self._teacher_weights = teacher_weights
+        self._head_kd_weight = head_kd_weight
+        self._vlm_kd_weight = vlm_kd_weight
+        self._vlm = vlm
+        self._vlm_names = vlm_names
+        self._vlm_model = vlm_model
+        self._vlm_pretrained = vlm_pretrained
+        self._bits = bits
+        self._mu_init = mu_init
+        self._mu_learnable = mu_learnable
+        self._ste = ste
+        self._head_kd = head_kd
+        self._anchor_reduce = anchor_reduce
+        self._gate = gate
+        self._learnable_weights = learnable_weights
+        self._lw_clamp = lw_clamp
+        super().__init__(**kwargs)
+
+    def get_model(self, cfg=None, weights=None, verbose=True):
+        model = super().get_model(cfg, weights, verbose)
+        model.args = self.args
+        wrap_convs_with_fake_quant(model, self._bits, self._mu_init, self._mu_learnable, self._ste)
+        model.fuse = functools.partial(_fuse_disabled, model)
+
+        kd_enabled = self._head_kd_weight > 0 or \
+            (self._vlm == "clip" and self._vlm_kd_weight > 0)
+        if not kd_enabled:
+            if self._learnable_weights != "off":
+                print("[qat] WARNING: --learnable-weights ignored (KD disabled)")
+            print("[qat] KD disabled (weights=0): plain QAT, no teacher loaded")
+            return model
+
+        teacher_detector = YOLO(self._teacher_weights).model.eval()
+        teacher_detector.requires_grad_(False)
+        model.teacher_detector = teacher_detector
+        if self._vlm == "clip":
+            model.vlm_teacher = _FrozenClipTeacher(
+                self._vlm_names, self._vlm_model, self._vlm_pretrained)
+        if self._learnable_weights != "off":
+            mode = self._learnable_weights
+            if mode == "per_teacher" and self._vlm != "clip":
+                mode = "shared"   # one teacher: per_teacher reduces to shared
+            model.kd_loss_weights = _KDLossWeights(mode, self._lw_clamp)
+            model.kd_loss_weights.grad_scale = 1.0 / int(getattr(self.args, 'nbs', 64) or 64)
+            print(f"[qat] loss-weight grad_scale = {model.kd_loss_weights.grad_scale:.5f}")
+            print(f"[qat] learnable loss weights: {mode} (clamp ±{self._lw_clamp})")
+
+        model.model[-1].register_forward_hook(_StudentHeadStasher())
+        n_classes = int(self.data.get("nc", 80)) if isinstance(self.data, dict) else 80
+        model.loss = _LossWithKD(model, n_classes, self._head_kd_weight, self._vlm_kd_weight,
+                                 self._head_kd, self._anchor_reduce, self._gate)
+        return model
+
+    def _setup_train(self, *args, **kwargs):
+        """After the trainer builds its EMA copy, remove the frozen teachers from it.
+
+        The EMA copy is what gets validated and saved. Without this, every
+        checkpoint carries CLIP + the teacher detector (~312 MB instead of a few MB)
+        and the EMA update loops over ~150M frozen teacher parameters every step.
+        EMA only reads its own state_dict keys, so removing the teachers is safe.
+        """
+        result = super()._setup_train(*args, **kwargs)
+        ema = getattr(self, "ema", None)
+        ema_model = getattr(ema, "ema", None) if ema is not None else None
+        if ema_model is not None:
+            removed = [n for n in ("teacher_detector", "vlm_teacher") if hasattr(ema_model, n)]
+            for n in removed:
+                delattr(ema_model, n)
+            if removed:
+                print(f"[qat] removed {removed} from the EMA copy (not saved in checkpoints)")
+        return result
+
+    def build_optimizer(self, model, *args, **kwargs):
+        """Move the learnable loss weights into their own group with weight_decay = 0."""
+        optimizer = super().build_optimizer(model, *args, **kwargs)
+        loss_weights = getattr(model, "kd_loss_weights", None)
+        if loss_weights is not None:
+            ids = {id(p) for p in loss_weights.parameters()}
+            for group in optimizer.param_groups:
+                group["params"] = [p for p in group["params"] if id(p) not in ids]
+            optimizer.add_param_group({"params": list(loss_weights.parameters()),
+                                       "weight_decay": 0.0})
+            print(f"[qat] loss weights in their own optimizer group "
+                  f"({sum(p.numel() for p in loss_weights.parameters())} params, weight_decay=0)")
+        return optimizer
+
+
+def main():
+    parser = argparse.ArgumentParser(
+        description="Phase-2 W4A32 QAT + gated two-teacher KD, engine v17")
+    parser.add_argument("--model", default="yolov8n.pt")
+    parser.add_argument("--teacher", default=None, help="FP32 teacher weights (default: --model)")
+    parser.add_argument("--data", default="coco_smoke.yaml")
+    parser.add_argument("--epochs", type=int, default=1)
+    parser.add_argument("--imgsz", type=int, default=320)
+    parser.add_argument("--batch", type=int, default=8)
+    parser.add_argument("--device", default="0")
+    parser.add_argument("--project", default="runs/train")
+    parser.add_argument("--name", default="SMOKE_qat")
+    parser.add_argument("--head-kd-weight", type=float, default=1.0)
+    parser.add_argument("--vlm-kd-weight", type=float, default=1.0)
+    parser.add_argument("--vlm", choices=["none", "clip"], default="none")
+    parser.add_argument("--vlm-model", default="ViT-B-16")
+    parser.add_argument("--vlm-pretrained", default="openai")
+    parser.add_argument("--mu-init", type=float, default=0.0)
+    parser.add_argument("--mu-learnable", choices=["on", "off"], default="off",
+                        help="off by default in v17: with a correct STE mu gets zero gradient")
+    parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--fraction", type=float, default=1.0)
+    parser.add_argument("--patience", type=int, default=50)
+    parser.add_argument("--bits", type=int, default=4)
+    # v17
+    parser.add_argument("--ste", choices=["correct", "legacy"], default="correct",
+                        help="legacy = v15 rounding expression (reproduces old ledger rows)")
+    parser.add_argument("--head-kd", choices=["binary", "softmax"], default="binary")
+    parser.add_argument("--head-kd-anchor-reduce", choices=["mean", "sum"], default="mean")
+    parser.add_argument("--gate", choices=["normalized", "legacy"], default="normalized")
+    parser.add_argument("--learnable-weights", choices=["off", "shared", "per_teacher"],
+                        default="off")
+    parser.add_argument("--lw-clamp", type=float, default=3.0)
+    args = parser.parse_args()
+
+    vlm_names = None
+    if args.vlm == "clip":
+        import yaml
+        with open(args.data) as yaml_file:
+            names = yaml.safe_load(yaml_file).get("names")
+        vlm_names = list(names.values()) if isinstance(names, dict) else list(names or [])
+
+    print(f"[qat] CONFIG engine={ENGINE_VERSION} name={args.name} seed={args.seed} "
+          f"ste={args.ste} mu_learnable={args.mu_learnable} vlm={args.vlm} "
+          f"head_kd={args.head_kd}/{args.head_kd_anchor_reduce} gate={args.gate} "
+          f"learnable_weights={args.learnable_weights} lw_clamp={args.lw_clamp} "
+          f"head_kd_weight={args.head_kd_weight} vlm_kd_weight={args.vlm_kd_weight}", flush=True)
+
+    overrides = dict(
+        model=args.model, data=args.data, epochs=args.epochs, imgsz=args.imgsz,
+        batch=args.batch, device=args.device, project=args.project, name=args.name,
+        seed=args.seed, fraction=args.fraction,
+        plots=False, patience=args.patience, verbose=False,
+    )
+    trainer = TwoTeacherQuantTrainer(
+        teacher_weights=args.teacher or args.model,
+        head_kd_weight=args.head_kd_weight, vlm_kd_weight=args.vlm_kd_weight,
+        vlm=args.vlm, vlm_names=vlm_names,
+        vlm_model=args.vlm_model, vlm_pretrained=args.vlm_pretrained,
+        mu_init=args.mu_init, mu_learnable=args.mu_learnable == "on",
+        bits=args.bits, ste=args.ste,
+        head_kd=args.head_kd, anchor_reduce=args.head_kd_anchor_reduce, gate=args.gate,
+        learnable_weights=args.learnable_weights, lw_clamp=args.lw_clamp,
+        overrides=overrides,
+    )
+    trainer.train()
+
+    grid_shifts = [t for n, t in trainer.model.named_parameters() if n.endswith(".grid_shift")]
+    grid_shifts += [t for n, t in trainer.model.named_buffers() if n.endswith(".grid_shift")]
+    n_grid_shift = sum(t.numel() for t in grid_shifts)
+    n_learnable = sum(t.numel() for t in grid_shifts if t.requires_grad)
+    max_abs_mu = max((float(t.detach().abs().max()) for t in grid_shifts), default=0.0)
+    print(f"\n[qat] DONE {args.name} ({ENGINE_VERSION}): grid-shift (mu) params = {n_grid_shift} "
+          f"(learnable = {n_learnable}, max |mu| after training = {max_abs_mu:.4g})")
+    loss_weights = getattr(trainer.model, "kd_loss_weights", None)
+    if loss_weights is not None:
+        learned = {k: (f"raw={float(p.detach()):+.6f}",
+                       f"weight={float(torch.exp(p.detach().clamp(-loss_weights.clamp, loss_weights.clamp))):.6f}")
+                   for k, p in loss_weights.named_parameters()}
+        print(f"[qat] learned loss weights: {learned}")
+    if args.name.startswith("SMOKE"):
+        print("[qat] SMOKE RUN: numbers are pipeline proof only — DISCARD, never report.")
+
+
+if __name__ == "__main__":
+    main()

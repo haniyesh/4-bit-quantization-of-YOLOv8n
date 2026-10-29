@@ -1,0 +1,15 @@
+# environments / caches
+.thesisvenv/
+__pycache__/
+*.pyc
+
+# datasets
+data/
+
+# training outputs and model binaries
+runs/
+weights/
+*.pt
+*.onnx
+*.engine
+*.deb
