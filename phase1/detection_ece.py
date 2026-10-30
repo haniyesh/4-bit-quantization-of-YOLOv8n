@@ -72,6 +72,10 @@ def collect_scores_labels(gt_path, pred_path, iou_thr, max_dets):
             try:
                 cand = cls(gt, dt, "bbox")
                 cand.params.iouThrs = np.array([iou_thr], dtype=np.float64)
+                # Only the 'all' area range. COCOeval otherwise also evaluates small/medium/large,
+                # and every detection then appears twice in evalImgs (double counting).
+                cand.params.areaRng = [cand.params.areaRng[0]]
+                cand.params.areaRngLbl = [cand.params.areaRngLbl[0]]
                 if pmode == "custom":
                     cand.params.maxDets = [max_dets]
                 cand.evaluate()
@@ -104,6 +108,10 @@ def collect_scores_labels(gt_path, pred_path, iou_thr, max_dets):
         scores.extend(s[keep].tolist())
         tps.extend((m_row[keep] > 0).astype(int).tolist())
     n_gt = sum(1 for a in gt.dataset["annotations"] if a.get("iscrowd", 0) == 0)
+    n_pred = len(dt.getAnnIds())
+    print(f"[ece] counted {len(scores)} of {n_pred} detections in the file (must not exceed)")
+    if len(scores) > n_pred:
+        raise RuntimeError("detections counted more than once; ECE would be wrong")
     return np.asarray(scores), np.asarray(tps), n_gt
 
 

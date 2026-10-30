@@ -14,7 +14,7 @@ LW = re.compile(r"'a': \('raw=[^']*', 'weight=([\d.]+)'\), 'b': \('raw=[^']*', '
 rows = []
 for path in sorted(glob.glob(f"logs/{prefix}*.txt")):
     name = os.path.basename(path)[:-4]
-    if any(tag in name for tag in ("ABORTED", "FAILED", "DIAG", "CRASHED")):
+    if any(tag in name for tag in ("ABORTED", "FAILED", "DIAG", "CRASHED", "OLDCKPT")):
         continue
     text = open(path, errors="ignore").read()
     lines = [ALL.match(l) for l in text.splitlines()]
