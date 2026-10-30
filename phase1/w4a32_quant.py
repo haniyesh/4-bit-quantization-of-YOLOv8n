@@ -48,12 +48,33 @@ SCALE_BYTES = 4     # one FP32 scale per output channel (pilot convention)
 MB = 1_000_000      # decimal megabytes -- state this unit in the thesis
 
 
-def qdq_weight(w: torch.Tensor, bits: int = 4):
+def mse_scale(flat, scale_max, lowest, highest, n_grid=71, low=0.3):
+    """Per-channel scale that minimises the mean squared quantization error.
+
+    Tries scale_max * f for f in [low, 1.0] (f = 1.0 is the max|w|/7 baseline, so the
+    result is never worse than it on weight MSE) and keeps the best f per channel.
+    Smaller f = shorter 'ruler': less rounding error for most weights, a few outliers clipped.
+    """
+    best_scale = scale_max.clone()
+    best_err = torch.full_like(scale_max, float("inf"))
+    for f in torch.linspace(low, 1.0, n_grid).tolist():
+        s = (scale_max * f).clamp_min(EPS)
+        q = torch.round(flat / s).clamp(lowest, highest) * s
+        err = ((flat - q) ** 2).mean(dim=1, keepdim=True)
+        better = err < best_err
+        best_err = torch.where(better, err, best_err)
+        best_scale = torch.where(better, s, best_scale)
+    return best_scale
+
+
+def qdq_weight(w: torch.Tensor, bits: int = 4, scale_mode: str = "max"):
     """Per-output-channel symmetric fake quantization; formula identical to the pilot."""
     lowest, highest = -(2 ** (bits - 1)), 2 ** (bits - 1) - 1    # (-8, 7) for 4-bit
     flat = w.detach().float().flatten(1)                         # [out_channels, -1]
     amax = flat.abs().amax(dim=1, keepdim=True)
     scale = (amax / highest).clamp_min(EPS)                      # pilot's exact order
+    if scale_mode == "mse":
+        scale = mse_scale(flat, scale, lowest, highest)
     q = torch.round(flat / scale).clamp(lowest, highest)
     deq = (q * scale).view_as(w)
     distinct = int((q.max() - q.min() + 1).item())
@@ -68,6 +89,8 @@ def main():
     ap.add_argument("--scheme", choices=["pilot", "all"], default="pilot",
                     help="pilot = skip first conv + Detect head (OCTMNIST recipe); "
                          "all = quantize every Conv2d (sensitivity variant)")
+    ap.add_argument("--scale", choices=["max", "mse"], default="max",
+                    help="max = max|w|/7 per channel (pilot); mse = per-channel MSE-optimal scale")
     ap.add_argument("--out", default=None, help="where to save the patched .pt")
     args = ap.parse_args()
 
@@ -91,7 +114,7 @@ def main():
             n_skip += 1
             skipped_names.append(name)
             continue
-        deq, n_scales, distinct = qdq_weight(module.weight, bits=args.bits)
+        deq, n_scales, distinct = qdq_weight(module.weight, bits=args.bits, scale_mode=args.scale)
         # QDQ sanity: a b-bit layer holds at most 2**b distinct values
         assert distinct <= 2 ** args.bits, f"{name} produced {distinct} levels"
         module.weight.data = deq
@@ -138,6 +161,7 @@ def main():
         "model": args.model,
         "bits": args.bits,
         "scheme": args.scheme,
+        "scale": args.scale,
         "mAP50-95": round(float(box.map), 4),
         "mAP50": round(float(box.map50), 4),
         "P": round(float(box.mp), 4),
@@ -151,7 +175,7 @@ def main():
     print("[w4a32] LEDGER-ROW " + json.dumps(summary))
 
     out = args.out or str(
-        pathlib.Path(args.model).with_suffix(f".w{args.bits}a32_{args.scheme}.pt"))
+        pathlib.Path(args.model).with_suffix(f".w{args.bits}a32_{args.scheme}_{args.scale}.pt"))
     try:
         y.model.save(out)
         print(f"[w4a32] patched weights saved -> {out}")
