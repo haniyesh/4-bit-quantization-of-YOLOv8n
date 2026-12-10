@@ -1,0 +1,25 @@
+=== CHAIN start: run_v22.sh 0 B0 Sun 08 Nov 2026 11:09:04 PM +03 ===
+== preflight: e10lr4_v22B0_s0 ==
+engine md5 OK (v22.0 surgical self-KD); teacher present (G_s1 FP32 twin)
+LAUNCHED PID=29771 (e10lr4_v22B0_s0)
+ALIVE-CONFIRMED
+== monitor:  tail -n 3 ~/master_thesis/logs/e10lr4_v22B0_s0.txt
+== finish:   tail -n 8 ~/master_thesis/logs/e10lr4_v22B0_s0.txt
+=== run ended: run_v22.sh 0 B0 Mon 09 Nov 2026 12:07:18 AM +03 ===
+=== CHAIN start: run_v22.sh 1 B0 Mon 09 Nov 2026 12:07:18 AM +03 ===
+== preflight: e10lr4_v22B0_s1 ==
+engine md5 OK (v22.0 surgical self-KD); teacher present (G_s1 FP32 twin)
+LAUNCHED PID=72306 (e10lr4_v22B0_s1)
+ALIVE-CONFIRMED
+== monitor:  tail -n 3 ~/master_thesis/logs/e10lr4_v22B0_s1.txt
+== finish:   tail -n 8 ~/master_thesis/logs/e10lr4_v22B0_s1.txt
+=== run ended: run_v22.sh 1 B0 Mon 09 Nov 2026 12:59:33 AM +03 ===
+=== CHAIN start: run_v22.sh 2 B0 Mon 09 Nov 2026 12:59:33 AM +03 ===
+== preflight: e10lr4_v22B0_s2 ==
+engine md5 OK (v22.0 surgical self-KD); teacher present (G_s1 FP32 twin)
+LAUNCHED PID=106657 (e10lr4_v22B0_s2)
+ALIVE-CONFIRMED
+== monitor:  tail -n 3 ~/master_thesis/logs/e10lr4_v22B0_s2.txt
+== finish:   tail -n 8 ~/master_thesis/logs/e10lr4_v22B0_s2.txt
+=== run ended: run_v22.sh 2 B0 Mon 09 Nov 2026 01:52:47 AM +03 ===
+=== CHAIN ALL COMPLETE Mon 09 Nov 2026 01:52:47 AM +03 ===

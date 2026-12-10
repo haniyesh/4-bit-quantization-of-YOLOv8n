@@ -1,0 +1,75 @@
+[precache] 20000 images, 80 classes, model=IDEA-Research/grounding-dino-tiny
+Loading weights:   0%|          | 0/978 [00:00<?, ?it/s]Loading weights:  95%|█████████▍| 926/978 [00:00<00:00, 9171.49it/s]Loading weights: 100%|██████████| 978/978 [00:00<00:00, 8426.10it/s]
+[precache] model loaded on cuda:0
+[W1101 21:04:59.717014815 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 2030043136 bytes (free: 76349440, total: 6053232640).
+[W1101 21:04:59.717088256 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 2030043136 bytes (free: 76349440, total: 6053232640).
+Traceback (most recent call last):
+  File "/home/haniye/master_thesis/phase2/gdino_precache.py", line 171, in <module>
+    main()
+  File "/home/haniye/master_thesis/phase2/gdino_precache.py", line 120, in main
+    outputs = model(**inputs)
+              ^^^^^^^^^^^^^^^
+  File "/home/haniye/master_thesis/.thesisvenv/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1783, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/haniye/master_thesis/.thesisvenv/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1794, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/haniye/master_thesis/.thesisvenv/lib/python3.12/site-packages/transformers/models/grounding_dino/modeling_grounding_dino.py", line 2491, in forward
+    outputs = self.model(
+              ^^^^^^^^^^^
+  File "/home/haniye/master_thesis/.thesisvenv/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1783, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/haniye/master_thesis/.thesisvenv/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1794, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/haniye/master_thesis/.thesisvenv/lib/python3.12/site-packages/transformers/models/grounding_dino/modeling_grounding_dino.py", line 2156, in forward
+    encoder_outputs = self.encoder(
+                      ^^^^^^^^^^^^^
+  File "/home/haniye/master_thesis/.thesisvenv/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1783, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/haniye/master_thesis/.thesisvenv/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1794, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/haniye/master_thesis/.thesisvenv/lib/python3.12/site-packages/transformers/models/grounding_dino/modeling_grounding_dino.py", line 1526, in forward
+    (vision_features, text_features), attentions = encoder_layer(
+                                                   ^^^^^^^^^^^^^^
+  File "/home/haniye/master_thesis/.thesisvenv/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1783, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/haniye/master_thesis/.thesisvenv/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1794, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/haniye/master_thesis/.thesisvenv/lib/python3.12/site-packages/transformers/models/grounding_dino/modeling_grounding_dino.py", line 1100, in forward
+    (vision_features, vision_deformable_attn) = self.deformable_layer(
+                                                ^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/haniye/master_thesis/.thesisvenv/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1783, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/haniye/master_thesis/.thesisvenv/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1794, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/haniye/master_thesis/.thesisvenv/lib/python3.12/site-packages/transformers/models/grounding_dino/modeling_grounding_dino.py", line 1001, in forward
+    hidden_states, attn_weights = self.self_attn(
+                                  ^^^^^^^^^^^^^^^
+  File "/home/haniye/master_thesis/.thesisvenv/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1783, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/haniye/master_thesis/.thesisvenv/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1794, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/haniye/master_thesis/.thesisvenv/lib/python3.12/site-packages/transformers/models/grounding_dino/modeling_grounding_dino.py", line 616, in forward
+    output = self.attn(
+             ^^^^^^^^^^
+  File "/home/haniye/master_thesis/.thesisvenv/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1783, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/haniye/master_thesis/.thesisvenv/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1794, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/haniye/master_thesis/.thesisvenv/lib/python3.12/site-packages/transformers/models/grounding_dino/modeling_grounding_dino.py", line 125, in forward
+    (torch.stack(sampling_value_list, dim=-2).flatten(-2) * attention_weights)
+     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 1.89 GiB. GPU 0 has a total capacity of 5.64 GiB of which 72.81 MiB is free. Including non-PyTorch memory, this process has 5.55 GiB memory in use. Of the allocated memory 4.48 GiB is allocated by PyTorch, and 980.22 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)

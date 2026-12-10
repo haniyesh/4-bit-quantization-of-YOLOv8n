@@ -1,0 +1,68 @@
+[qat] CONFIG engine=v20.1 name=SMOKE_v22_ref seed=3 ste=correct mu_learnable=off vlm=none head_kd=binary/mean gate=normalized learnable_weights=off lw_clamp=3.0 head_kd_weight=0.0 vlm_kd_weight=0.0 kd_T=2.0 kd_box=0.0 scale_learnable=off kd_warmup=0.0 amp=off kd_rel=off kd_rel_thr=0.5 kd_rel_map=-
+[qat] OPTIM optimizer=auto lr0=default warmup_epochs=default
+Ultralytics 8.4.183 🚀 Python-3.12.11 torch-2.14.1+cu130 CUDA:0 (NVIDIA GeForce RTX 4050 Laptop GPU, 5773MiB)
+[34m[1mengine/trainer: [0magnostic_nms=False, amp=False, angle=1.0, augment=False, auto_augment=randaugment, batch=8, bgr=0.0, box=7.5, cache=False, cfg=None, channels_last=None, classes=None, close_mosaic=10, cls=0.5, cls_pw=0.0, cls_remap=True, compile=False, conf=None, copy_paste=0.0, copy_paste_mode=flip, cos_lr=False, cutmix=0.0, data=../coco_smoke.yaml, degrees=0.0, deterministic=True, device=0, dfl=1.5, dgrad=0.5, dis=6.0, distill_model=None, dlam=1.0, dlog=1.0, dnn=False, dropout=0.0, dynamic=False, embed=None, epochs=1, erasing=0.4, exist_ok=False, fliplr=0.5, flipud=0.0, format=torchscript, fraction=0.2, freeze=None, hsv_h=0.015, hsv_s=0.7, hsv_v=0.4, imgsz=320, iou=0.7, kobj=1.0, line_width=None, lr0=0.01, lrf=0.01, mask_ratio=4, max_det=300, mixup=0.0, mode=train, model=yolov8n.pt, momentum=0.937, mosaic=1.0, multi_scale=0.0, name=SMOKE_v22_ref, nbs=64, nms=None, opset=None, optimize=False, optimizer=auto, overlap_mask=True, patience=50, perspective=0.0, plots=False, pose=12.0, pretrained=True, profile=False, project=runs/train, quantize=None, rect=False, resume=False, retina_masks=False, rle=1.0, save=True, save_conf=False, save_crop=False, save_dir=/home/haniye/master_thesis/phase2/runs/detect/runs/train/SMOKE_v22_ref, save_frames=False, save_json=False, save_period=-1, save_txt=False, scale=0.5, seed=3, shear=0.0, show=False, show_boxes=True, show_conf=True, show_labels=True, simplify=True, single_cls=False, source=None, split=val, stream_buffer=False, task=detect, time=None, tracker=tracktrack.yaml, translate=0.1, val=True, verbose=False, vid_stride=1, visualize=False, warmup_bias_lr=0.1, warmup_epochs=3.0, warmup_momentum=0.8, weight_decay=0.0005, workers=2, workspace=None
+[qat] loss-weight lr = same as lr0
+[qat] HEAD-KD mask=none direction=forward thr=0.25
+
+                   from  n    params  module                                       arguments                     
+  0                  -1  1       464  ultralytics.nn.modules.conv.Conv             [3, 16, 3, 2]                 
+  1                  -1  1      4672  ultralytics.nn.modules.conv.Conv             [16, 32, 3, 2]                
+  2                  -1  1      7360  ultralytics.nn.modules.block.C2f             [32, 32, 1, True]             
+  3                  -1  1     18560  ultralytics.nn.modules.conv.Conv             [32, 64, 3, 2]                
+  4                  -1  2     49664  ultralytics.nn.modules.block.C2f             [64, 64, 2, True]             
+  5                  -1  1     73984  ultralytics.nn.modules.conv.Conv             [64, 128, 3, 2]               
+  6                  -1  2    197632  ultralytics.nn.modules.block.C2f             [128, 128, 2, True]           
+  7                  -1  1    295424  ultralytics.nn.modules.conv.Conv             [128, 256, 3, 2]              
+  8                  -1  1    460288  ultralytics.nn.modules.block.C2f             [256, 256, 1, True]           
+  9                  -1  1    164608  ultralytics.nn.modules.block.SPPF            [256, 256, 5]                 
+ 10                  -1  1         0  torch.nn.modules.upsampling.Upsample         [None, 2, 'nearest']          
+ 11             [-1, 6]  1         0  ultralytics.nn.modules.conv.Concat           [1]                           
+ 12                  -1  1    148224  ultralytics.nn.modules.block.C2f             [384, 128, 1]                 
+ 13                  -1  1         0  torch.nn.modules.upsampling.Upsample         [None, 2, 'nearest']          
+ 14             [-1, 4]  1         0  ultralytics.nn.modules.conv.Concat           [1]                           
+ 15                  -1  1     37248  ultralytics.nn.modules.block.C2f             [192, 64, 1]                  
+ 16                  -1  1     36992  ultralytics.nn.modules.conv.Conv             [64, 64, 3, 2]                
+ 17            [-1, 12]  1         0  ultralytics.nn.modules.conv.Concat           [1]                           
+ 18                  -1  1    123648  ultralytics.nn.modules.block.C2f             [192, 128, 1]                 
+ 19                  -1  1    147712  ultralytics.nn.modules.conv.Conv             [128, 128, 3, 2]              
+ 20             [-1, 9]  1         0  ultralytics.nn.modules.conv.Concat           [1]                           
+ 21                  -1  1    493056  ultralytics.nn.modules.block.C2f             [384, 256, 1]                 
+ 22        [15, 18, 21]  1    897664  ultralytics.nn.modules.head.Detect           [80, 16, None, [64, 128, 256]]
+Model summary: 129 layers, 3,157,200 parameters, 3,157,184 gradients, 8.9 GFLOPs
+
+Transferred 355/355 items from pretrained weights
+[qat] wrapped 44 conv layers @ 4-bit (stem + entire Detect head FP32; ste=correct, mu_learnable=False, scale_learnable=False)
+[qat] KD disabled (weights=0): plain QAT, no teacher loaded
+Freezing layer 'model.22.dfl.conv.weight'
+[34m[1mtrain: [0mFast image access ✅ (ping: 0.0±0.0 ms, read: 104.3±48.4 MB/s, size: 84.0 KB)
+[K[34m[1mtrain: [0mScanning /home/haniye/master_thesis/data/smoke/labels/train... 40 images, 0 backgrounds, 0 corrupt: 100% ━━━━━━━━━━━━ 40/40 2.0Kit/s 0.0s
+[34m[1mtrain: [0mNew cache created: /home/haniye/master_thesis/data/smoke/labels/train.cache
+[34m[1mval: [0mFast image access ✅ (ping: 0.0±0.0 ms, read: 239.2±56.4 MB/s, size: 180.2 KB)
+[K[34m[1mval: [0mScanning /home/haniye/master_thesis/data/smoke/labels/train... 200 images, 0 backgrounds, 0 corrupt: 100% ━━━━━━━━━━━━ 200/200 2.8Kit/s 0.1s
+[34m[1mval: [0mNew cache created: /home/haniye/master_thesis/data/smoke/labels/train.cache
+[34m[1moptimizer:[0m 'optimizer=auto' found, ignoring 'lr0=0.01' and determining best 'optimizer' and 'lr0' automatically... 
+[34m[1moptimizer:[0m AdamW(lr=0.000119, momentum=0.9) with parameter groups 57 weight(decay=0.0), 64 weight(decay=0.0005), 63 bias(decay=0.0)
+Using 40 train, 200 val images for fraction=0.2 at imgsz=320
+Using 2 dataloader workers
+Logging results to [1m/home/haniye/master_thesis/phase2/runs/detect/runs/train/SMOKE_v22_ref[0m
+Starting training for 1 epochs...
+Closing dataloader mosaic
+
+      Epoch    GPU_mem   box_loss   cls_loss   dfl_loss  Instances       Size
+[K        1/1     0.572G      1.639      1.563      1.219         48        320: 0% ──────────── 0/5  1.4s[K        1/1     0.582G      1.587       1.89      1.306         74        320: 60% ━━━━━━━───── 3/5 7.0it/s 1.6s<0.3s[K        1/1     0.584G      1.604      1.938      1.336         55        320: 80% ━━━━━━━━━╸── 4/5 7.8it/s 1.7s<0.1s[K        1/1     0.584G      1.604      1.938      1.336         55        320: 100% ━━━━━━━━━━━━ 5/5 3.0it/s 1.7s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 7% ╸─────────── 1/13 1.4it/s 0.2s<8.7s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 30% ━━━╸──────── 4/13 9.0it/s 0.3s<1.0s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 53% ━━━━━━────── 7/13 15.0it/s 0.4s<0.4s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 76% ━━━━━━━━━─── 10/13 18.5it/s 0.5s<0.2s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 100% ━━━━━━━━━━━━ 13/13 20.3it/s 0.6s
+                   all        200       1444      0.401      0.127      0.146     0.0975
+
+1 epochs completed in 0.001 hours.
+Optimizer stripped from /home/haniye/master_thesis/phase2/runs/detect/runs/train/SMOKE_v22_ref/weights/last.pt, 6.5MB
+Optimizer stripped from /home/haniye/master_thesis/phase2/runs/detect/runs/train/SMOKE_v22_ref/weights/best.pt, 6.5MB
+
+Validating /home/haniye/master_thesis/phase2/runs/detect/runs/train/SMOKE_v22_ref/weights/best.pt...
+Ultralytics 8.4.183 🚀 Python-3.12.11 torch-2.14.1+cu130 CUDA:0 (NVIDIA GeForce RTX 4050 Laptop GPU, 5773MiB)
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 23% ━━╸───────── 3/13 7.7it/s 0.1s<1.3s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 53% ━━━━━━────── 7/13 15.7it/s 0.2s<0.4s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 76% ━━━━━━━━━─── 10/13 19.5it/s 0.3s<0.2s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 100% ━━━━━━━━━━━━ 13/13 30.2it/s 0.4s
+                   all        200       1444      0.402      0.127      0.144     0.0967
+Speed: 0.0ms preprocess, 1.1ms inference, 0.0ms loss, 0.4ms postprocess per image
+
+[qat] DONE SMOKE_v22_ref (v20.1): grid-shift (mu) params = 4416 (learnable = 0, max |mu| after training = 0) | scale params = 0 (learnable = 0, mean |ds|/s0 = 0)
+[qat] SMOKE RUN: numbers are pipeline proof only — DISCARD, never report.

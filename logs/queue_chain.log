@@ -1,0 +1,30 @@
+=== CHAIN start: run_gd_rel.sh 2 Sat 07 Nov 2026 09:51:01 PM +03 ===
+== preflight: e10lr4_GDrel_s2 ==
+LOG EXISTS: ../logs/e10lr4_GDrel_s2.txt — refusing to start (provenance rule)
+=== launch refused or failed: run_gd_rel.sh 2 — continuing ===
+=== CHAIN start: run_gd_rel05.sh 1 Sat 07 Nov 2026 09:51:01 PM +03 ===
+== preflight: e10lr4_GDrel05_s1 ==
+engine md5 OK (v20.0 candidate); cache + reliability map present
+LAUNCHED PID=26192 (e10lr4_GDrel05_s1)
+ALIVE-CONFIRMED
+== monitor:  tail -n 3 ~/master_thesis/logs/e10lr4_GDrel05_s1.txt
+== finish:   tail -n 8 ~/master_thesis/logs/e10lr4_GDrel05_s1.txt
+== rel witness: grep -m2 'KD reliability map\|rel_raw' ~/master_thesis/logs/e10lr4_GDrel05_s1.txt
+=== run ended: run_gd_rel05.sh 1 Sat 07 Nov 2026 10:34:17 PM +03 ===
+=== CHAIN start: run_gd2.sh 1 Sat 07 Nov 2026 10:34:17 PM +03 ===
+== preflight: e10lr4_GD_s1 ==
+engine md5 OK (v20.0 candidate); cache present
+LAUNCHED PID=55272 (e10lr4_GD_s1)
+ALIVE-CONFIRMED
+== monitor:  tail -n 3 ~/master_thesis/logs/e10lr4_GD_s1.txt
+== finish:   tail -n 8 ~/master_thesis/logs/e10lr4_GD_s1.txt
+=== run ended: run_gd2.sh 1 Sat 07 Nov 2026 11:14:31 PM +03 ===
+=== CHAIN start: run_gd2.sh 2 Sat 07 Nov 2026 11:14:31 PM +03 ===
+== preflight: e10lr4_GD_s2 ==
+engine md5 OK (v20.0 candidate); cache present
+LAUNCHED PID=82128 (e10lr4_GD_s2)
+ALIVE-CONFIRMED
+== monitor:  tail -n 3 ~/master_thesis/logs/e10lr4_GD_s2.txt
+== finish:   tail -n 8 ~/master_thesis/logs/e10lr4_GD_s2.txt
+=== run ended: run_gd2.sh 2 Sat 07 Nov 2026 11:54:46 PM +03 ===
+=== CHAIN ALL COMPLETE Sat 07 Nov 2026 11:54:46 PM +03 ===
