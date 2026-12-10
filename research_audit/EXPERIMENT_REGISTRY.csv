@@ -1,0 +1,13 @@
+family,method,recorded_evidence,validity_classification,required_follow_up
+FP32 pretrained,YOLOv8n baseline,"mAP50-95 0.3682; results_ece.csv baseline row",Reference only; historical validation result,No independent test set; preserve baseline protocol
+TensorRT FP16/INT8,Exported deployment baselines,"Historical logs report YOLOv8n and YOLOv8s AP/latency",Historical deployment baseline; separate from W4 QAT,Record exact engine build/runtime/device before comparisons
+W4 PTQ max/MSE,Post-training weight quantization,"Recorded mAP50-95 approximately 0.041 and 0.051",Valid historical PTQ damage evidence; no QAT claim,Re-evaluate only if current pipeline comparison is needed
+pilot/grid/ladder,Legacy engine with identity-valued STE,"Some logs report mAP50-95 near 0.351-0.352",Invalid as W4-QAT evidence; forward pass was effectively unquantized,Do not use as W4 performance result; corrected engine applies to new runs only
+e10lr4 A/CS/etc.,Corrected-STE W4 QAT variants,"A seeds log mAP50-95 approximately 0.332-0.334; checkpoint rechecks differ for some seeds",Provisional W4 QAT evidence; historical checkpoint/inference consistency unresolved,Recheck best and last checkpoints using fixed images and current inference semantics
+G family,FP32 fine-tuning,"G_s2 mAP50-95 0.3577 in ECE ledger",Not QAT; used as teacher/reference,Keep separate from quantized results
+v21 arm b,Selective W8/W4 nearest-round PTQ,"mAP50-95 0.259463; target-weight estimate 1.220608 MB",Single historical PTQ row; not full model size,Confirm calibration/data provenance if reproducing
+v21 arm a/c,AdaRound-lite and combined selective W8,"No result rows in v21_results.csv",Not run/recorded; no performance claim,Run only after review and fixed calibration protocol
+v22 A,Corrected-STE W4 plus self-KD,"Seed 0 logged mAP50-95 0.33319",Exploratory; historical teacher BatchNorm not frozen; checkpoint inference needs recheck,Repeat with frozen teacher and checkpoint round-trip checks
+v22 B,Selective W8 plus self-KD,"Seeds 0-2 logged about 0.34142/0.34338/0.34234",Exploratory; same teacher/checkpoint qualifications,Repeat under audited engine if this arm remains in scope
+v22 B0,Intended selective W8 without self-KD,"Historical logs say self_kd=on; metrics exactly match B per seed",Invalid ablation control,Run fresh B0 with verified self_kd=off
+ECE ledger,COCOeval matching plus 15-bin ECE,"Historical thresholded and all-detection rows in results_ece.csv",Historical metrics; not paired for best 0.352 pilot score; checkpoint semantics need explicit labels,Recompute for selected corrected-STE checkpoints using fixed evaluator

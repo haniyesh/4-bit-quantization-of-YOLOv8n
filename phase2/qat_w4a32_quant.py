@@ -60,18 +60,17 @@ from ultralytics.nn.tasks import BaseModel as _NNBaseModel
 
 
 def quantize_weights_to_4bit(weights, grid_shift, bits=4):
-    """Round weights to 4-bit levels, with a gradient that ignores the rounding.
+    """Per-output-channel symmetric fake quantization with a straight-through gradient.
 
-    scale = max|w| per output channel / 7  (7 = largest signed 4-bit level).
-    scaled = w / scale + grid_shift        (grid_shift = mu of SQAKD Eq.3, learnable).
-    Forward value  = round(scaled)         (true 4-bit damage).
-    Backward value = gradient of scaled    (straight-through: round looks like identity).
-    Return to original units: (rounded - grid_shift) * scale.
+    The forward path rounds to signed b-bit levels; the backward path is the
+    identity within the clamped range.
     """
     qmax = 2 ** (bits - 1) - 1
+    qmin = -(qmax + 1)
     scale = (weights.abs().amax(dim=(1, 2, 3), keepdim=True) / qmax).clamp_min(1e-8)
     scaled = weights / scale + grid_shift
-    rounded_with_ste = torch.round(scaled) + (scaled - torch.round(scaled)).detach()
+    clamped = scaled.clamp(qmin, qmax)
+    rounded_with_ste = clamped + (torch.round(clamped) - clamped).detach()
     return (rounded_with_ste - grid_shift) * scale
 
 

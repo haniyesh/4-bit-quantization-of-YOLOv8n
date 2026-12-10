@@ -28,10 +28,10 @@ Run (in .thesisvenv, ~/master_thesis/phase2):
 import argparse
 import copy
 import csv
-import glob
-import os
+import hashlib
 import random
 import time
+from pathlib import Path
 
 import numpy as np
 import torch
@@ -46,6 +46,11 @@ def set_seed(s):
     random.seed(s)
     np.random.seed(s)
     torch.manual_seed(s)
+    if torch.cuda.is_available():
+        torch.cuda.manual_seed_all(s)
+    if torch.backends.cudnn.is_available():
+        torch.backends.cudnn.deterministic = True
+        torch.backends.cudnn.benchmark = False
 
 
 def fake_quant_w(w, bits):
@@ -82,33 +87,44 @@ def load_damage(path):
 def calib_paths(args, seed):
     """Seed-s sample of --calib-n images from the training yaml's train split."""
     import yaml as pyyaml
-    with open(args.data) as f:
+    data_yaml = Path(args.data).expanduser().resolve()
+    with data_yaml.open() as f:
         y = pyyaml.safe_load(f)
-    p = y.get("train")
-    if p is None:
+    train_value = y.get("train")
+    if train_value is None:
         raise SystemExit("data yaml has no train: key")
-    base = os.path.dirname(os.path.abspath(args.data))
-    files = []
-    if str(p).endswith(".txt"):
-        for cand in (p, os.path.join(base, p)):
-            if os.path.isfile(cand):
-                with open(cand) as fh:
-                    files = [ln.strip() for ln in fh if ln.strip()]
-                break
+    dataset_root = Path(y.get("path", data_yaml.parent)).expanduser()
+    if not dataset_root.is_absolute():
+        dataset_root = data_yaml.parent / dataset_root
+    dataset_root = dataset_root.resolve()
+
+    source = Path(train_value).expanduser()
+    if not source.is_absolute():
+        source = dataset_root / source
+    source = source.resolve()
+    if args.calib_dir:
+        source = Path(args.calib_dir).expanduser().resolve()
+
+    if source.is_file():
+        files = []
+        for line in source.read_text(encoding="utf-8").splitlines():
+            entry = Path(line.strip()).expanduser()
+            if not line.strip():
+                continue
+            files.append(str(entry if entry.is_absolute() else dataset_root / entry))
+    elif source.is_dir():
+        files = sorted(str(path) for path in source.rglob("*")
+                       if path.suffix.lower() in {".jpg", ".jpeg", ".png"})
     else:
-        for cand in (p, os.path.join(base, p), os.path.join(os.getcwd(), p)):
-            if os.path.isdir(cand):
-                files = sorted(glob.glob(os.path.join(cand, "**", "*.jpg"), recursive=True))
-                if not files:
-                    files = sorted(glob.glob(os.path.join(cand, "**", "*.jpeg"), recursive=True))
-                if not files:
-                    files = sorted(glob.glob(os.path.join(cand, "**", "*.png"), recursive=True))
-                break
+        files = []
     if not files:
-        raise SystemExit(f"no training images found from train: {p} — pass --calib-dir")
+        raise SystemExit(f"no calibration images found at {source}")
     rng = random.Random(seed)
     rng.shuffle(files)
     take = files[: args.calib_n]
+    if len(take) < args.calib_n:
+        raise SystemExit(
+            f"requested {args.calib_n} calibration images, found only {len(take)} at {source}")
     print(f"[v21] calibration: {len(take)} images (seed {seed}) from {len(files)} found", flush=True)
     return take
 
@@ -123,23 +139,42 @@ def load_image(path, imgsz):
     return torch.from_numpy(im)
 
 
-def capture_layer_inputs(capture_model, conv, name, paths, crop, seed, device, micro=8):
+def capture_layer_inputs(capture_model, name, paths, crop, seed, device, micro=8):
     """FP32-model inputs to `conv`, stored as center-jitter crops (fp16, CPU)."""
+    if not paths:
+        raise ValueError(f"no calibration paths supplied for {name}")
+    modules = dict(capture_model.named_modules())
+    module_name = f"{name}.conv"
+    if module_name not in modules or not isinstance(modules[module_name], nn.Conv2d):
+        raise RuntimeError(f"capture model has no Conv2d at {module_name}")
+    capture_conv = modules[module_name]
     store = []
-    handle = conv.register_forward_hook(
-        lambda mod, inp, out: store.append(_crop(inp[0], crop, len(store), seed, name))
-    )
-    with torch.no_grad():
-        for i in range(0, len(paths), micro):
-            batch = []
-            for p in paths[i:i + micro]:
-                t = load_image(p, 640)
-                if t is not None:
-                    batch.append(t)
-            if batch:
+    def save_input(_module, inputs, _output):
+        if not inputs or inputs[0].ndim != 4:
+            raise RuntimeError(f"unexpected activation input shape for {module_name}")
+        store.append(_crop(inputs[0], crop, len(store), seed, name))
+
+    handle = capture_conv.register_forward_hook(save_input)
+    try:
+        with torch.inference_mode():
+            for i in range(0, len(paths), micro):
+                batch = []
+                for path in paths[i:i + micro]:
+                    image = load_image(path, 640)
+                    if image is None:
+                        raise RuntimeError(f"failed to read calibration image: {path}")
+                    batch.append(image)
                 capture_model(torch.stack(batch).to(device))
-    handle.remove()
-    return torch.cat(store, dim=0) if store else None
+    finally:
+        handle.remove()
+    if not store:
+        raise RuntimeError(f"activation hook for {module_name} captured no inputs")
+    activations = torch.cat(store, dim=0)
+    if activations.shape[0] != len(paths) or activations.ndim != 4:
+        raise RuntimeError(
+            f"activation capture for {module_name} produced {tuple(activations.shape)} "
+            f"for {len(paths)} images")
+    return activations
 
 
 def _crop(x, crop, idx, seed, name):
@@ -147,8 +182,10 @@ def _crop(x, crop, idx, seed, name):
     B, C, H, W = x.shape
     c = min(crop, H, W)
     out = torch.empty((B, C, c, c), dtype=torch.float16)
+    stable_name = int.from_bytes(
+        hashlib.blake2b(name.encode("utf-8"), digest_size=8).digest(), "big")
     for i in range(B):
-        g = random.Random((seed * 1000003) ^ (idx * 7919) ^ (hash(name) & 0xFFFF) ^ i)
+        g = random.Random((seed * 1000003) ^ (idx * 7919) ^ stable_name ^ i)
         top = g.randint(0, max(0, H - c))
         left = g.randint(0, max(0, W - c))
         out[i] = x[i, :, top:top + c, left:left + c].detach().to("cpu", torch.float16)
@@ -209,7 +246,6 @@ def main():
     y = YOLO(args.model)
     names = target_convs(y.model)
     assert len(names) == 44, f"expected 44 targets, got {len(names)}"
-    convmap = dict(names)
     pristine = {n: c.weight.detach().clone() for n, c in names}
     y.model.to(device).eval()
 
@@ -253,12 +289,8 @@ def main():
     def run_arm_adaround(arm, seed):
         set_seed(seed)
         paths = calib_paths(args, seed)
-        if args.calib_dir:
-            paths = sorted(glob.glob(os.path.join(args.calib_dir, "**", "*.jpg"), recursive=True))
-            random.Random(seed).shuffle(paths)
-            paths = paths[: args.calib_n]
-        capture_model = copy.deepcopy(y.model).eval()
         restore()
+        capture_model = copy.deepcopy(y.model).float().eval()
         size_mb, size_all4 = size_report()
         for i, (n, c) in enumerate(names, 1):
             if arm == "c" and n in safety:
@@ -266,12 +298,8 @@ def main():
                     c.weight.data.copy_(fake_quant_w(pristine[n].to(device), 8).to(c.weight.device))
                 continue
             steps = 600 if drops.get(n, 0.0) >= 0.010 else 300
-            X = capture_layer_inputs(capture_model, c, n, paths, crop=128, seed=seed, device=device)
-            if X is None:
-                print(f"[v21]   !! no capture for {n}, leaving nearest", flush=True)
-                with torch.no_grad():
-                    c.weight.data.copy_(fake_quant_w(pristine[n].to(device), 4).to(c.weight.device))
-                continue
+            X = capture_layer_inputs(
+                capture_model, n, paths, crop=128, seed=seed, device=device)
             adaround_layer(c, X, steps, device)
             del X
             print(f"  [{i:02d}/44] {n}: adarounded ({steps} steps)", flush=True)

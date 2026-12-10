@@ -1,3 +1,16 @@
+# COCO detection and quantization (Phase 2)
+
+This repository also contains the later COCO YOLOv8 detection/quantization work.
+Its results and current audit are documented in [PROJECT_REPORT.md](PROJECT_REPORT.md)
+and [research_audit/UPDATED_RESULTS_REPORT.md](research_audit/UPDATED_RESULTS_REPORT.md).
+The audit corrects the former 0.352 W4-QAT claim: the pilot/ladder STE did not
+quantize the forward pass. It also records the v22 B0 control and checkpoint
+round-trip issues. See [research_audit/](research_audit/) for code findings,
+focused tests, experiment classifications, environment, and a proposed rerun plan.
+
+The OCTMNIST section below remains the frozen Phase-1 record; it is separate from
+the COCO Phase-2 evidence.
+
 # ResNet-18 on OCTMNIST
 
 Run the Phase 1 commands from the project root:
@@ -73,5 +86,5 @@ handler; in that case, resume from the last completed epoch checkpoint.
 ---
 **STATUS (2026-10): FROZEN.** This is the completed OCTMNIST Phase-1 record
 (checkpoints, logs, results, configs kept as evidence; raw npz data removed,
-re-downloadable via data/download_data.py). Successor project: ~/coco_thesis
-(COCO detection, quantization frontier + ECE). Do not modify this folder.
+re-downloadable via data/download_data.py). The COCO detection, quantization,
+and ECE follow-on is documented separately above and in `PROJECT_REPORT.md`.

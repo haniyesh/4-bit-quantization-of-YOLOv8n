@@ -167,6 +167,28 @@ class _SelfKDStasher:
         self.store[self.name] = out
 
 
+class _FrozenDetectorTeacher(nn.Module):
+    """Keep a registered detector teacher in eval mode when its student trains."""
+
+    def __init__(self, detector):
+        super().__init__()
+        self.detector = detector
+        self.detector.requires_grad_(False)
+        self.detector.eval()
+
+    @property
+    def model(self):
+        return self.detector.model
+
+    def train(self, mode=True):
+        self.training = False
+        self.detector.eval()
+        return self
+
+    def forward(self, *args, **kwargs):
+        return self.detector(*args, **kwargs)
+
+
 def _selfkd_feat_loss(s, t):
     """v22 frozen norm: per-sample standardization over (C,H,W), then MSE."""
     s = s.float()
@@ -217,6 +239,7 @@ class _ConvWithFakeQuantWeight(nn.Module):
             self.grid_shift = nn.Parameter(grid_shift)
         else:   # buffer: invisible to the trainer's force-unfreeze and to the optimizer
             self.register_buffer("grid_shift", grid_shift)
+        self._quantized_checkpoint = False
         if scale_learnable:
             qmax = 2 ** (bits - 1) - 1
             init = (original_conv.weight.abs().amax(dim=(1, 2, 3), keepdim=True)
@@ -229,17 +252,19 @@ class _ConvWithFakeQuantWeight(nn.Module):
             self.scale = None
 
     def forward(self, input_tensor):
-        # Quantize math runs on explicit float() operands (elementwise ops are
-        # not autocast-managed => fp32 regardless of AMP). The conv operands are
-        # then CAST TO THE INPUT DTYPE: v19.6 wrapped the math in a nested
-        # torch.autocast(enabled=False) island, which disabled the outer
-        # autocast and crashed F.conv2d (Half input vs Float weight).
-        scale = self.scale
-        if scale is not None:
-            scale = _scale_gradient(scale, self.scale_grad_factor)
-        quantized_weight = quantize_weights_to_4bit(
-            self.original_conv.weight.float(), self.grid_shift.float(),
-            self.bits, self.ste, scale=scale)
+        if getattr(self, "_quantized_checkpoint", False) and not self.training:
+            quantized_weight = self.original_conv.weight
+        else:
+            # Quantize math runs on explicit float() operands (elementwise ops
+            # are not autocast-managed => fp32 regardless of AMP). The conv
+            # operands are then cast to the input dtype; disabling autocast here
+            # also disables the trainer's outer AMP context.
+            scale = self.scale
+            if scale is not None:
+                scale = _scale_gradient(scale, self.scale_grad_factor)
+            quantized_weight = quantize_weights_to_4bit(
+                self.original_conv.weight.float(), self.grid_shift.float(),
+                self.bits, self.ste, scale=scale)
         conv_weight = quantized_weight.to(input_tensor.dtype)
         conv_bias = (self.original_conv.bias.to(input_tensor.dtype)
                      if self.original_conv.bias is not None else None)
@@ -770,12 +795,13 @@ class _LossWithKD:
     def _selfkd_loss(self, batch):
         """v22: normalized feature matching vs the frozen FP32 twin at damage layers."""
         feats_s = getattr(self.model, "_selfkd_feats", None)
-        teacher = getattr(self.model, "teacher_detector", None)
+        teacher_wrapper = getattr(self.model, "teacher_detector", None)
+        teacher = getattr(teacher_wrapper, "detector", teacher_wrapper)
         feats_t = getattr(teacher, "_selfkd_feats", None) if teacher is not None else None
         if not feats_s or feats_t is None or not self.self_kd_layers:
             return None
         with torch.no_grad():
-            teacher(batch["img"])
+            teacher_wrapper(batch["img"])
         total = None
         per = []
         for name in self.self_kd_layers:
@@ -803,9 +829,10 @@ class _LossWithKD:
         head = self.model.model[-1]
         student_heads = getattr(head, "_kd_student_heads", None)
         if not self.model.training:
+            teacher = getattr(self.model, "teacher_detector", None)
+            teacher = getattr(teacher, "detector", teacher)
             for _store in (getattr(self.model, "_selfkd_feats", None),
-                           getattr(getattr(self.model, "teacher_detector", None),
-                                   "_selfkd_feats", None)):
+                           getattr(teacher, "_selfkd_feats", None)):
                 if _store:
                     _store.clear()
             return det_loss, loss_items
@@ -1084,9 +1111,8 @@ class TwoTeacherQuantTrainer(DetectionTrainer):
             print("[qat] KD disabled (weights=0): plain QAT, no teacher loaded")
             return model
 
-        teacher_detector = YOLO(self._teacher_weights).model.eval()
-        teacher_detector.requires_grad_(False)
-        model.teacher_detector = teacher_detector
+        teacher_detector = YOLO(self._teacher_weights).model
+        model.teacher_detector = _FrozenDetectorTeacher(teacher_detector)
         n_classes = int(self.data.get("nc", 80)) if isinstance(self.data, dict) else 80
         if self._vlm == "clip":
             model.vlm_teacher = _FrozenClipTeacher(
@@ -1115,9 +1141,8 @@ class TwoTeacherQuantTrainer(DetectionTrainer):
     def _setup_self_kd(self, model):
         """v22: frozen FP32 twin + hooks at the damage layers + self-KD loss wrapper."""
         teacher_path = self._self_kd_teacher or self._teacher_weights or "yolov8n.pt"
-        teacher = YOLO(teacher_path).model.eval()
-        teacher.requires_grad_(False)
-        model.teacher_detector = teacher
+        teacher = YOLO(teacher_path).model
+        model.teacher_detector = _FrozenDetectorTeacher(teacher)
         layers = list(SELFKD_DAMAGE_LAYERS) if self._self_kd_layers.strip() == "damage" \
             else [n.strip() for n in self._self_kd_layers.split(",") if n.strip()]
         model._selfkd_feats = {}
@@ -1172,9 +1197,7 @@ class TwoTeacherQuantTrainer(DetectionTrainer):
         return result
 
     def save_model(self):
-        """Save the already-quantized 4-bit weights (fp16 checkpoints would otherwise
-        flip latent weights near rounding boundaries). Training weights are restored
-        right after saving, so training itself is unchanged."""
+        """Store materialized fake-quant weights and skip a second quantization at inference."""
         ema_model = getattr(getattr(self, "ema", None), "ema", None)
         saved = []
         if ema_model is not None:
@@ -1182,19 +1205,23 @@ class TwoTeacherQuantTrainer(DetectionTrainer):
                 for module in ema_model.modules():
                     if isinstance(module, _ConvWithFakeQuantWeight):
                         weight = module.original_conv.weight
-                        saved.append((weight, weight.detach().clone()))
+                        saved.append((module, weight.detach().clone(),
+                                      getattr(module, "_quantized_checkpoint", False)))
                         learned_scale = getattr(module, "scale", None)
                         weight.copy_(quantize_weights_to_4bit(
                             weight.float(), module.grid_shift.float(), module.bits,
                             getattr(module, "ste", "correct"),
                             scale=(learned_scale.detach().float()
                                    if learned_scale is not None else None)).to(weight.dtype))
+                        module._quantized_checkpoint = True
         try:
             return super().save_model()
         finally:
             with torch.no_grad():
-                for weight, original in saved:
+                for module, original, was_quantized_checkpoint in saved:
+                    weight = module.original_conv.weight
                     weight.copy_(original)
+                    module._quantized_checkpoint = was_quantized_checkpoint
 
     def build_optimizer(self, model, *args, **kwargs):
         """Move the learnable loss weights into their own group with weight_decay = 0."""
